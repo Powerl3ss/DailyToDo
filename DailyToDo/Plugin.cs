@@ -216,6 +216,7 @@ public sealed class Plugin : IDalamudPlugin
         if (hasCommand) Commands.RemoveHandler("/dailytodo");
         if (hasAlias) Commands.RemoveHandler("/ptodo");
         windows.RemoveAllWindows();
+        settings.Dispose();
         hud.Dispose();
     }
 }

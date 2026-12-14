@@ -10,7 +10,7 @@ using static DailyToDo.Ui;
 namespace DailyToDo;
 
 /// <summary>Roue flottante et éditeur de la rubrique sélectionnée.</summary>
-internal sealed class SettingsWindow : Window
+internal sealed class SettingsWindow : Window, IDisposable
 {
     private readonly Plugin plugin;
     private Configuration Cfg => plugin.Config;
@@ -20,7 +20,7 @@ internal sealed class SettingsWindow : Window
     private int goal = 1, cycle;
     private string? deleting;
     private bool invalid;
-    private readonly Powerl3ss.Settings.SettingsDial dial = new(
+    private readonly Powerl3ss.Settings.SettingsDial dial = new(Plugin.Pi.UiBuilder.FontAtlas,
         (FontAwesomeIcon.Tasks, "Objectifs"), (FontAwesomeIcon.Desktop, "Position"),
         (FontAwesomeIcon.Eye, "Visibilité"), (FontAwesomeIcon.Palette, "Apparence"));
     private int section;
@@ -37,6 +37,8 @@ internal sealed class SettingsWindow : Window
 
     // Filet de sécurité : une modification dont la fin n'a pas été vue (sélecteur de couleur) est écrite à la fermeture.
     public override void OnClose() { dial.Reset(); plugin.Save(); }
+
+    public void Dispose() => dial.Dispose();
 
     internal void Clear()
     {
