@@ -28,20 +28,23 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
-    private readonly WindowSystem windows = new("DailyToDo");
+    private readonly WindowSystem windows = new("Powerl3ssDailyToDo");
     private readonly Planner window;
     internal readonly Configuration Config;
     internal Agenda? Current { get; private set; }
     private ulong character;
     private long nextRead;
     private bool ticketCounted;
+    private readonly bool hasCommand;
+    private readonly bool hasAlias;
 
     public Plugin()
     {
         Config = Pi.GetPluginConfig() as Configuration ?? new();
         window = new Planner(this);
         windows.AddWindow(window);
-        Commands.AddHandler("/dailytodo", new CommandInfo(Toggle) { HelpMessage = "Afficher ou masquer DailyToDo." });
+        hasAlias = Commands.AddHandler("/ptodo", new CommandInfo(Toggle) { HelpMessage = "Ouvrir le carnet de Powerl3ss." });
+        hasCommand = Commands.AddHandler("/dailytodo", new CommandInfo(Toggle) { HelpMessage = "Afficher ou masquer DailyToDo." });
         Pi.UiBuilder.Draw += windows.Draw;
         Pi.UiBuilder.OpenMainUi += Open;
         Pi.UiBuilder.OpenConfigUi += Settings;
@@ -132,7 +135,8 @@ public sealed class Plugin : IDalamudPlugin
         Pi.UiBuilder.Draw -= windows.Draw;
         Pi.UiBuilder.OpenMainUi -= Open;
         Pi.UiBuilder.OpenConfigUi -= Settings;
-        Commands.RemoveHandler("/dailytodo");
+        if (hasCommand) Commands.RemoveHandler("/dailytodo");
+        if (hasAlias) Commands.RemoveHandler("/ptodo");
         windows.RemoveAllWindows();
     }
 }

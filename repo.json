@@ -2,9 +2,9 @@
   {
     "Author": "Powerl3ss",
     "Name": "DailyToDo",
-    "InternalName": "DailyToDo",
-    "AssemblyVersion": "0.1.0.0",
-    "Description": "Ouvre /dailytodo pour suivre le Mini Cactpot, les livraisons et tes tâches personnelles. Détection en jeu expérimentale.",
+    "InternalName": "Powerl3ssDailyToDo",
+    "AssemblyVersion": "0.1.1.0",
+    "Description": "Ouvre /dailytodo ou /ptodo pour suivre le Mini Cactpot, les livraisons et tes tâches personnelles. Détection en jeu expérimentale.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Powerl3ss/DailyToDo",
     "Tags": [
@@ -20,11 +20,11 @@
     "LoadPriority": 0,
     "Punchline": "Tes objectifs du jour et de la semaine, personnage par personnage.",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.0.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.1.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.1.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.1.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797277866
+    "LastUpdate": 1797278233
   }
 ]

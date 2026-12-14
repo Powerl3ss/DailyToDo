@@ -26,11 +26,16 @@ jobs:
         run: |
           dotnet build DailyToDo/DailyToDo.csproj -c Release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $dll = Get-ChildItem DailyToDo/bin/Release -Recurse -Filter DailyToDo.dll | Select-Object -First 1
+          $dll = Get-ChildItem DailyToDo/bin/Release -Recurse -Filter Powerl3ssDailyToDo.dll | Select-Object -First 1
           if (!$dll) { throw 'DLL manquante' }
           New-Item -ItemType Directory package
           Copy-Item $dll.FullName package
-          Copy-Item (Join-Path $dll.DirectoryName DailyToDo.json) package -ErrorAction Stop
+          Copy-Item (Join-Path $dll.DirectoryName Powerl3ssDailyToDo.json) package -ErrorAction Stop
+          $info = Get-Content package/Powerl3ssDailyToDo.json -Raw | ConvertFrom-Json
+          $asm = [Reflection.AssemblyName]::GetAssemblyName($dll.FullName)
+          if ($info.InternalName -cne 'Powerl3ssDailyToDo' -or $asm.Name -cne $info.InternalName -or $asm.Version.ToString() -ne $info.AssemblyVersion) {
+            throw 'Identifiant ou version incompatible avec la DLL'
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: DailyToDo

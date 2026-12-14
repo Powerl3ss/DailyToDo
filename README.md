@@ -4,6 +4,8 @@ Un carnet en français pour Final Fantasy XIV et Dalamud 15. Tape `/dailytodo` p
 
 ## Installation dans Dalamud
 
+La version 0.1.1 utilise l’identifiant `Powerl3ssDailyToDo` pour séparer sa configuration de celle de DailyTodo. Elle apparaît comme une nouvelle installation. Si la 0.1.0 est encore présente, désactive-la puis redémarre le jeu. Conserve les anciens fichiers de configuration. L’alias `/ptodo` ouvre ce carnet si `/dailytodo` est déjà pris.
+
 1. Si tu as déjà installé la version de développement, désactive-la et retire son chemin dans **Dev Plugin Locations**.
 2. Si tu utilises déjà Powerl3ssPlugins, passe à l’étape 3. Sinon, dans `/xlsettings` → **Experimental** → **Custom Plugin Repositories**, ajoute et active cette adresse, puis enregistre.
 
