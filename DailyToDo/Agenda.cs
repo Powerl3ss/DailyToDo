@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DailyToDo;
+
+public enum Cycle { Daily, Company, Weekly, Once }
+
+public static class Clock
+{
+    public static DateTimeOffset Next(Cycle cycle, DateTimeOffset now)
+    {
+        if (cycle == Cycle.Once) return DateTimeOffset.MaxValue;
+        var date = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        if (cycle == Cycle.Weekly)
+        {
+            var next = date.AddDays((9 - (int)date.DayOfWeek) % 7).AddHours(8);
+            return next > now ? next : next.AddDays(7);
+        }
+        var reset = date.AddHours(cycle == Cycle.Company ? 20 : 15);
+        return reset > now ? reset : reset.AddDays(1);
+    }
+}
+
+public sealed class Entry
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Title { get; set; } = "";
+    public Cycle Cycle { get; set; }
+    public int Goal { get; set; } = 1;
+    public int Count { get; set; }
+    public int Observed { get; set; }
+    public bool Hidden { get; set; }
+    public bool BuiltIn { get; set; }
+    public DateTimeOffset Until { get; set; }
+    public bool Done => Count >= Goal;
+
+    public bool Refresh(DateTimeOffset now)
+    {
+        if (Until > now) return false;
+        Count = Observed = 0;
+        Until = Clock.Next(Cycle, now);
+        return true;
+    }
+
+    public bool Set(int value)
+    {
+        var next = Math.Clamp(value, 0, Goal);
+        if (Count == next) return false;
+        Count = next;
+        return true;
+    }
+
+    // Une lecture identique ne doit pas annuler une correction manuelle.
+    public bool Observe(int value)
+    {
+        if (value <= Observed || value > Goal) return false;
+        Observed = value;
+        Set(Math.Max(Count, value));
+        return true;
+    }
+}
+
+public sealed class Agenda
+{
+    public List<Entry> Items { get; set; } = new();
+    public bool HideDone { get; set; }
+    public bool Auto { get; set; } = true;
+
+    public static Agenda Create()
+    {
+        var a = new Agenda();
+        void Add(string id, string label, int goal = 1, Cycle cycle = Cycle.Daily, bool hidden = false)
+            => a.Items.Add(new Entry { Id = id, Title = label, Goal = goal, Cycle = cycle, BuiltIn = true, Hidden = hidden });
+        Add("mini", "Mini Cactpot", 3);
+        Add("level", "Mission aléatoire · Gain de niveaux");
+        Add("expert", "Mission aléatoire · Expert");
+        Add("front", "Mission aléatoire · Front");
+        Add("society", "Quêtes des sociétés alliées", 12);
+        Add("hunt", "Contrats de chasse");
+        Add("craft", "Livraisons · Artisanat", 8, Cycle.Company);
+        Add("gather", "Livraisons · Récolte", 3, Cycle.Company);
+        Add("special", "Commandes spéciales", 12, Cycle.Weekly);
+        Add("tails", "Carnet de Khloe", 1, Cycle.Weekly);
+        Add("alliance", "Mission aléatoire · Raid en alliance", hidden: true);
+        Add("trial", "Mission aléatoire · Défis", hidden: true);
+        Add("normal", "Mission aléatoire · Raid normal", hidden: true);
+        Add("story", "Mission aléatoire · Épopée", hidden: true);
+        Add("doma", "Dons à l’enclave de Doma", 1, Cycle.Weekly, true);
+        return a;
+    }
+
+    public bool Refresh(DateTimeOffset now)
+    {
+        var changed = false;
+        foreach (var item in Items) changed |= item.Refresh(now);
+        return changed;
+    }
+
+    public bool Add(string title, int goal, Cycle cycle, DateTimeOffset now)
+    {
+        title = title.Trim();
+        if (title.Length is 0 or > 80 || goal is < 1 or > 999 ||
+            Items.Any(x => x.Title.Equals(title, StringComparison.OrdinalIgnoreCase))) return false;
+        Items.Add(new Entry { Title = title, Goal = goal, Cycle = cycle, Until = Clock.Next(cycle, now) });
+        return true;
+    }
+}

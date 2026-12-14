@@ -1,0 +1,13 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Author>Powerl3ss</Author>
+    <Name>DailyToDo</Name>
+    <Punchline>Tes objectifs du jour et de la semaine, personnage par personnage.</Punchline>
+    <Description>Ouvre /dailytodo pour suivre le Mini Cactpot, les livraisons et tes tâches personnelles.</Description>
+    <RepoUrl>https://github.com/Powerl3ss/DailyToDo</RepoUrl>
+    <Tags>daily;todo;weekly;livraisons</Tags>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,38 @@
+name: Test et compilation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Tester les compteurs et les échéances
+        run: dotnet run --project Tests -c Release
+      - name: Préparer Dalamud
+        run: |
+          Invoke-WebRequest https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive latest.zip "$env:APPDATA\XIVLauncher\addon\Hooks\dev" -Force
+      - name: Compiler et préparer le plugin
+        run: |
+          dotnet build DailyToDo/DailyToDo.csproj -c Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dll = Get-ChildItem DailyToDo/bin/Release -Recurse -Filter DailyToDo.dll | Select-Object -First 1
+          if (!$dll) { throw 'DLL manquante' }
+          New-Item -ItemType Directory package
+          Copy-Item $dll.FullName package
+          Copy-Item (Join-Path $dll.DirectoryName DailyToDo.json) package -ErrorAction Stop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DailyToDo
+          path: package/
+          if-no-files-found: error
