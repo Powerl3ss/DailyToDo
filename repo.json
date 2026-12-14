@@ -3,28 +3,29 @@
     "Author": "Powerl3ss",
     "Name": "DailyToDo",
     "InternalName": "Powerl3ssDailyToDo",
-    "AssemblyVersion": "0.1.1.0",
-    "Description": "Ouvre /dailytodo ou /ptodo pour suivre le Mini Cactpot, les livraisons et tes tâches personnelles. Détection en jeu expérimentale.",
+    "AssemblyVersion": "0.2.0.0",
+    "Description": "/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Mini Cactpot, livraisons et objectifs personnels, avec détection en jeu expérimentale.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Powerl3ss/DailyToDo",
     "Tags": [
       "daily",
       "todo",
       "weekly",
-      "livraisons"
+      "livraisons",
+      "hud"
     ],
     "DalamudApiLevel": 15,
     "LoadRequiredState": 0,
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Tes objectifs du jour et de la semaine, personnage par personnage.",
-    "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.1.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.1.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/dist/DailyToDo-0.1.1.zip",
+    "Punchline": "Tes objectifs du jour et de la semaine dans un HUD déplaçable, personnage par personnage.",
+    "AcceptsFeedback": true,
+    "DownloadLinkInstall": "https://github.com/Powerl3ss/DailyToDo/releases/latest/download/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Powerl3ss/DailyToDo/releases/latest/download/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Powerl3ss/DailyToDo/releases/latest/download/latest.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797278233
+    "LastUpdate": 1797279823
   }
 ]
