@@ -1,13 +1,13 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <AssemblyName>Powerl3ssDailyToDo</AssemblyName>
     <Author>Powerl3ss</Author>
     <Name>DailyToDo</Name>
-    <Punchline>Tes objectifs du jour et de la semaine, personnage par personnage.</Punchline>
-    <Description>Ouvre /dailytodo pour suivre le Mini Cactpot, les livraisons et tes tâches personnelles.</Description>
+    <Punchline>Tes objectifs du jour et de la semaine dans un HUD déplaçable, personnage par personnage.</Punchline>
+    <Description>/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Mini Cactpot, livraisons et objectifs personnels, avec détection en jeu expérimentale.</Description>
     <RepoUrl>https://github.com/Powerl3ss/DailyToDo</RepoUrl>
-    <Tags>daily;todo;weekly;livraisons</Tags>
+    <Tags>daily;todo;weekly;livraisons;hud</Tags>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>

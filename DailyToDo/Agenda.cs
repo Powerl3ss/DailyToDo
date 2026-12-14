@@ -97,6 +97,21 @@ public sealed class Agenda
         return changed;
     }
 
+    // Échange avec la tâche voisine du même rythme : l'ordre des autres rythmes ne bouge pas.
+    public bool Move(Entry item, int direction)
+    {
+        var index = Items.IndexOf(item);
+        if (index < 0 || direction == 0) return false;
+        var step = Math.Sign(direction);
+        for (var i = index + step; i >= 0 && i < Items.Count; i += step)
+        {
+            if (Items[i].Cycle != item.Cycle) continue;
+            (Items[index], Items[i]) = (Items[i], Items[index]);
+            return true;
+        }
+        return false;
+    }
+
     public bool Add(string title, int goal, Cycle cycle, DateTimeOffset now)
     {
         title = title.Trim();
