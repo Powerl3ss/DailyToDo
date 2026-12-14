@@ -9,7 +9,7 @@ using static DailyToDo.Ui;
 
 namespace DailyToDo;
 
-/// <summary>Réglages : la liste des objectifs d'un côté, l'apparence du HUD de l'autre.</summary>
+/// <summary>Roue flottante et éditeur de la rubrique sélectionnée.</summary>
 internal sealed class SettingsWindow : Window
 {
     private readonly Plugin plugin;
@@ -24,7 +24,7 @@ internal sealed class SettingsWindow : Window
         (FontAwesomeIcon.Tasks, "Objectifs"), (FontAwesomeIcon.Desktop, "Position"),
         (FontAwesomeIcon.Eye, "Visibilité"), (FontAwesomeIcon.Palette, "Apparence"));
     private int section;
-    internal bool ShowGoals { get => section == 0; set => section = value ? 0 : 1; }
+    internal bool ShowGoals { get => section == 0; set { section = value ? 0 : 1; dial.Open(section); } }
 
     private IDisposable? windowStyle;
     private IDisposable? windowColors;
@@ -32,13 +32,11 @@ internal sealed class SettingsWindow : Window
     public SettingsWindow(Plugin plugin) : base("DailyToDo | Réglages###Powerl3ssDailyToDoSettings")
     {
         this.plugin = plugin;
-        Size = new Vector2(960, 660);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints { MinimumSize = new(460, 380), MaximumSize = new(1400, 1800) };
+        SizeCondition = ImGuiCond.Always;
     }
 
     // Filet de sécurité : une modification dont la fin n'a pas été vue (sélecteur de couleur) est écrite à la fermeture.
-    public override void OnClose() => plugin.Save();
+    public override void OnClose() { dial.Reset(); plugin.Save(); }
 
     internal void Clear()
     {
@@ -51,8 +49,10 @@ internal sealed class SettingsWindow : Window
 
     public override void PreDraw()
     {
+        Size = new Vector2(Powerl3ss.Settings.SettingsDial.Diameter(S));
+        Flags = dial.Prepare(S);
         windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowRounding, 12f * S)
-                            .Push(ImGuiStyleVar.WindowPadding, new Vector2(16f, 14f) * S)
+                            .Push(ImGuiStyleVar.WindowPadding, Vector2.Zero)
                             .Push(ImGuiStyleVar.FrameRounding, 7f * S)
                             .Push(ImGuiStyleVar.GrabRounding, 7f * S)
                             .Push(ImGuiStyleVar.PopupRounding, 8f * S)
@@ -97,24 +97,15 @@ internal sealed class SettingsWindow : Window
 
     public override void Draw()
     {
-        var start = ImGui.GetCursorScreenPos();
-        var area = ImGui.GetContentRegionAvail();
-        bool beside = area.X >= 720f * S;
-        bool strip = !beside && area.Y < 525f * S;
-        var panel = beside ? new Vector2(Math.Min(398f * S, area.X - 492f * S), area.Y)
-            : new Vector2(area.X, (strip ? 39f : 226f) * S);
-        var dl = ImGui.GetWindowDrawList();
-        dl.AddRectFilled(start, start + panel, Col(PanelBg), 16f * S);
-        dl.AddRect(start, start + panel, Col(Line), 16f * S);
-        var inset = strip ? Vector2.Zero : new Vector2(12f * S);
-        section = dial.Draw(start + inset, start + panel - inset, section, S, Accent, strip);
-        var offset = beside ? new Vector2(panel.X + 16f * S, 0) : new Vector2(0, panel.Y + 10f * S);
-        ImGui.SetCursorScreenPos(start + offset);
-        using var page = ImRaii.Child($"##settings{section}", area - offset, false);
-        if (!page.Success) return;
-        var reveal = dial.Reveal;
-        using var fade = ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * (.18f + .82f * reveal));
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + (1f - reveal) * 12f * S);
+        if (!dial.Draw("DailyToDo", section, S, Accent, i => section = i, DrawSection))
+            IsOpen = false;
+    }
+
+    private void DrawSection()
+    {
+        ImGui.SetCursorPos(new Vector2(14f, 6f) * S);
+        using var content = ImRaii.Child($"##section{section}", new Vector2(-14f * S, -6f * S), false);
+        if (!content.Success) return;
         switch (section)
         {
             case 0: Goals(); break;
