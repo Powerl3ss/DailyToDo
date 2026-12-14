@@ -8,24 +8,10 @@
       <stop offset="0" stop-color="#4DA6FF" stop-opacity="0.35"/>
       <stop offset="1" stop-color="#4DA6FF" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#F4F8FF"/>
-      <stop offset="1" stop-color="#D6E3F5"/>
-    </linearGradient>
-    <linearGradient id="head" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#63B5FF"/>
       <stop offset="1" stop-color="#2F86E8"/>
     </linearGradient>
-    <linearGradient id="tick" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5BEA9A"/>
-      <stop offset="1" stop-color="#22B866"/>
-    </linearGradient>
-    <clipPath id="pageClip">
-      <rect x="112" y="118" width="288" height="296" rx="40"/>
-    </clipPath>
-    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.5"/>
-    </filter>
   </defs>
 
   <!-- Fond -->
@@ -33,31 +19,11 @@
   <rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#4DA6FF" stroke-opacity="0.25" stroke-width="4"/>
   <circle cx="256" cy="256" r="250" fill="url(#glow)"/>
 
-  <!-- La page du jour -->
-  <g filter="url(#shadow)">
-    <rect x="112" y="118" width="288" height="296" rx="40" fill="url(#page)"/>
-  </g>
-  <rect x="112" y="118" width="288" height="78" fill="url(#head)" clip-path="url(#pageClip)"/>
-
-  <!-- Anneaux de reliure -->
-  <g fill="#0A111C" fill-opacity="0.55">
-    <circle cx="190" cy="157" r="11"/>
-    <circle cx="322" cy="157" r="11"/>
-  </g>
-  <rect x="181" y="90" width="18" height="68" rx="9" fill="#E8F1FF"/>
-  <rect x="313" y="90" width="18" height="68" rx="9" fill="#E8F1FF"/>
+  <!-- Le calendrier -->
+  <rect x="104" y="124" width="304" height="292" rx="48" fill="url(#page)"/>
+  <rect x="172" y="92" width="28" height="72" rx="14" fill="#FFFFFF"/>
+  <rect x="312" y="92" width="28" height="72" rx="14" fill="#FFFFFF"/>
 
   <!-- La coche -->
-  <path d="M184 292 L235 340 L332 236" fill="none" stroke="url(#tick)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Les jours de la semaine -->
-  <g>
-    <circle cx="160" cy="388" r="8" fill="#2F86E8"/>
-    <circle cx="192" cy="388" r="8" fill="#2F86E8"/>
-    <circle cx="224" cy="388" r="8" fill="#2F86E8"/>
-    <circle cx="256" cy="388" r="8" fill="#2F86E8"/>
-    <circle cx="288" cy="388" r="8" fill="#2F86E8" fill-opacity="0.25"/>
-    <circle cx="320" cy="388" r="8" fill="#2F86E8" fill-opacity="0.25"/>
-    <circle cx="352" cy="388" r="8" fill="#2F86E8" fill-opacity="0.25"/>
-  </g>
+  <path d="M182 286 L234 336 L330 232" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
