@@ -40,6 +40,7 @@ internal sealed class HudWindow : Window, IDisposable
     private float measured; // hauteur du contenu à l'image précédente, sans l'échelle de l'interface
     private bool resetPosition;
     private string? menuTarget;
+    private bool openMenu;
     private readonly Dictionary<string, int> lastCounts = new();
     private readonly Dictionary<string, double> flashes = new();
 
@@ -61,6 +62,7 @@ internal sealed class HudWindow : Window, IDisposable
         lastCounts.Clear();
         flashes.Clear();
         menuTarget = null;
+        openMenu = false;
     }
 
     public override bool DrawConditions()
@@ -148,6 +150,10 @@ internal sealed class HudWindow : Window, IDisposable
             measured = MathF.Ceiling(y / S);
             DrawMenu(agenda);
         }
+
+        // Dessins placés avec SetCursorPos : un élément final valide la mise en page pour ImGui.
+        ImGui.SetCursorPos(Vector2.Zero);
+        ImGui.Dummy(Vector2.One);
     }
 
     private static float Pad => 12f * S;
@@ -328,8 +334,9 @@ internal sealed class HudWindow : Window, IDisposable
         var rowHovered = ImGui.IsItemHovered();
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
+            // Ouvert hors de la ligne : sous son identifiant, le menu ne serait pas retrouvé par BeginPopup.
             menuTarget = entry.Id;
-            ImGui.OpenPopup("##menuLigne");
+            openMenu = true;
         }
 
         var fullMax = origin + new Vector2(width - rowLeft, rowH);
@@ -416,6 +423,11 @@ internal sealed class HudWindow : Window, IDisposable
 
     private void DrawMenu(Agenda agenda)
     {
+        if (openMenu)
+        {
+            ImGui.OpenPopup("##menuLigne");
+            openMenu = false;
+        }
         using var colors = ImRaii.PushColor(ImGuiCol.Text, TextMain);
         if (!ImGui.BeginPopup("##menuLigne")) return;
         var entry = agenda.Items.FirstOrDefault(x => x.Id == menuTarget);
