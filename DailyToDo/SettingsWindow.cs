@@ -20,7 +20,11 @@ internal sealed class SettingsWindow : Window
     private int goal = 1, cycle;
     private string? deleting;
     private bool invalid;
-    internal bool ShowGoals = true;
+    private readonly Powerl3ss.Settings.SettingsDial dial = new(
+        (FontAwesomeIcon.Tasks, "Objectifs"), (FontAwesomeIcon.Desktop, "Position"),
+        (FontAwesomeIcon.Eye, "Visibilité"), (FontAwesomeIcon.Palette, "Apparence"));
+    private int section;
+    internal bool ShowGoals { get => section == 0; set => section = value ? 0 : 1; }
 
     private IDisposable? windowStyle;
     private IDisposable? windowColors;
@@ -28,7 +32,7 @@ internal sealed class SettingsWindow : Window
     public SettingsWindow(Plugin plugin) : base("DailyToDo | Réglages###Powerl3ssDailyToDoSettings")
     {
         this.plugin = plugin;
-        Size = new Vector2(560, 640);
+        Size = new Vector2(960, 660);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new(460, 380), MaximumSize = new(1400, 1800) };
     }
@@ -93,19 +97,31 @@ internal sealed class SettingsWindow : Window
 
     public override void Draw()
     {
-        // Deux pages, choisies par des pilules en haut de la fenêtre.
-        var half = (ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X) / 2f;
-        if (Button("##pageObjectifs", "Objectifs", Accent, ShowGoals, width: half)) ShowGoals = true;
-        ImGui.SameLine();
-        if (Button("##pageAffichage", "Affichage du HUD", Accent, !ShowGoals, width: half)) ShowGoals = false;
-        ImGui.Spacing();
-
-        if (ImGui.BeginChild("##page", Vector2.Zero))
+        var start = ImGui.GetCursorScreenPos();
+        var area = ImGui.GetContentRegionAvail();
+        bool beside = area.X >= 720f * S;
+        bool strip = !beside && area.Y < 525f * S;
+        var panel = beside ? new Vector2(Math.Min(398f * S, area.X - 492f * S), area.Y)
+            : new Vector2(area.X, (strip ? 39f : 226f) * S);
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(start, start + panel, Col(PanelBg), 16f * S);
+        dl.AddRect(start, start + panel, Col(Line), 16f * S);
+        var inset = strip ? Vector2.Zero : new Vector2(12f * S);
+        section = dial.Draw(start + inset, start + panel - inset, section, S, Accent, strip);
+        var offset = beside ? new Vector2(panel.X + 16f * S, 0) : new Vector2(0, panel.Y + 10f * S);
+        ImGui.SetCursorScreenPos(start + offset);
+        using var page = ImRaii.Child($"##settings{section}", area - offset, false);
+        if (!page.Success) return;
+        var reveal = dial.Reveal;
+        using var fade = ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * (.18f + .82f * reveal));
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + (1f - reveal) * 12f * S);
+        switch (section)
         {
-            if (ShowGoals) Goals();
-            else Display();
+            case 0: Goals(); break;
+            case 1: Display(); break;
+            case 2: Visibility(); break;
+            case 3: Appearance(); break;
         }
-        ImGui.EndChild();
     }
 
     // ------------------------------------------------------------ Objectifs
@@ -129,7 +145,7 @@ internal sealed class SettingsWindow : Window
         ImGui.SameLine();
         ImGui.SetNextItemWidth(110f * S);
         ImGui.InputInt("Quantité", ref goal);
-        ImGui.SameLine();
+        if (ImGui.GetContentRegionAvail().X > 455f * S) ImGui.SameLine();
         if (Button("##ajouter", "Ajouter", Accent, primary: true)) Add(a, now);
         if (invalid) ImGui.TextColored(Danger, "Nom unique de 1 à 80 caractères et quantité de 1 à 999.");
 
@@ -239,6 +255,10 @@ internal sealed class SettingsWindow : Window
         ImGui.AlignTextToFramePadding();
         ImGui.TextDisabled("S'il a disparu hors de l'écran.");
 
+    }
+
+    private void Visibility()
+    {
         Section("Contenu");
         if (plugin.Current is { } a)
             Toggle("Masquer les tâches terminées", "Propre à chaque personnage.", a.HideDone, v => a.HideDone = v);
@@ -246,6 +266,10 @@ internal sealed class SettingsWindow : Window
         Toggle("Masquer en combat", null, Cfg.HideInCombat, v => Cfg.HideInCombat = v);
         Toggle("Masquer en instance", "Donjons, raids, défis et autres contenus instanciés.", Cfg.HideInDuty, v => Cfg.HideInDuty = v);
 
+    }
+
+    private void Appearance()
+    {
         Section("Apparence");
         Slider("Opacité du fond", "0 = fond complètement retiré.", Cfg.HudOpacity, 0f, 1f, "%.2f", v => Cfg.HudOpacity = v);
         Slider("Taille du texte", null, Cfg.FontSize, 12f, 26f, "%.0f px", v => Cfg.FontSize = MathF.Round(v));
@@ -262,6 +286,7 @@ internal sealed class SettingsWindow : Window
         ImGui.TextUnformatted("Couleur d'accent");
 
         ImGui.Spacing();
+        ImGui.TextWrapped("La réinitialisation inclut la visibilité et le passage des clics.");
         if (Button("##defaut", "Rétablir l'affichage par défaut", Accent))
         {
             var d = new Configuration();
