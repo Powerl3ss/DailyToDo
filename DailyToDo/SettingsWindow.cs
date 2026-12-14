@@ -134,7 +134,7 @@ internal sealed class SettingsWindow : Window
         if (invalid) ImGui.TextColored(Danger, "Nom unique de 1 à 80 caractères et quantité de 1 à 999.");
 
         Toggle("Détection en jeu",
-               "Mini Cactpot, livraisons de grande compagnie et commandes spéciales se cochent seuls. Expérimental.",
+               "Mini Cactpot, livraisons de grande compagnie et commandes spéciales se cochent seuls et ne se cochent plus à la main. Désactivée, ils redeviennent manuels. Expérimental.",
                a.Auto, v => a.Auto = v);
 
         foreach (var c in Enum.GetValues<Cycle>())

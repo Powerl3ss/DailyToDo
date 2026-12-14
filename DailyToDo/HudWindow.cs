@@ -271,7 +271,7 @@ internal sealed class HudWindow : Window, IDisposable
                     continue;
                 }
                 ImGui.PushID(entry.Id);
-                DrawRow(entry, y, width, rowH, time, outline);
+                DrawRow(entry, agenda.IsAutomatic(entry), y, width, rowH, time, outline);
                 ImGui.PopID();
                 y += rowH;
             }
@@ -310,7 +310,7 @@ internal sealed class HudWindow : Window, IDisposable
         return y + 10f * S;
     }
 
-    private void DrawRow(Entry entry, float y, float width, float rowH, double time, float outline)
+    private void DrawRow(Entry entry, bool automatic, float y, float width, float rowH, double time, float outline)
     {
         var drawList = ImGui.GetWindowDrawList();
         var lineH = ImGui.GetTextLineHeight();
@@ -324,7 +324,8 @@ internal sealed class HudWindow : Window, IDisposable
         var rowLeft = 4f * S;
         var countLocal = width - Pad - countW;
         var stepsLocal = countLocal - gap * 2f - small * 2f - gap;
-        var rowRight = counter ? stepsLocal - gap : width - rowLeft;
+        var badgeLocal = (counter ? countLocal - gap * 2f : width - Pad) - small; // icône des objectifs automatiques
+        var rowRight = automatic ? width - rowLeft : counter ? stepsLocal - gap : width - rowLeft;
 
         // Zone cliquable de la ligne, sans les boutons − et + (ils ne doivent pas se chevaucher).
         ImGui.SetCursorPos(new Vector2(rowLeft, y));
@@ -354,7 +355,7 @@ internal sealed class HudWindow : Window, IDisposable
             else
                 flashes.Remove(entry.Id);
         }
-        if (hovered)
+        if (hovered && !automatic)
             drawList.AddRectFilled(min, fullMax, Col(Hover), 7f * S);
 
         // Case ronde : anneau vide, anneau de progression, ou pastille cochée.
@@ -369,14 +370,14 @@ internal sealed class HudWindow : Window, IDisposable
         }
         else
         {
-            var track = rowHovered ? Accent with { W = 0.55f } : new Vector4(1f, 1f, 1f, 0.28f);
+            var track = rowHovered && !automatic ? Accent with { W = 0.55f } : new Vector4(1f, 1f, 1f, 0.28f);
             Ring(drawList, center, radius, progress, track, Accent, thickness);
         }
 
         // Titre, raccourci si besoin, barré une fois fait.
         var textX = center.X + radius + 9f * S;
         var textY = min.Y + MathF.Floor((rowH - lineH) / 2f);
-        var maxText = origin.X + (counter ? stepsLocal - gap : width - Pad) - textX;
+        var maxText = origin.X + (automatic ? badgeLocal - gap : counter ? stepsLocal - gap : width - Pad) - textX;
         var title = Fit(entry.Title, maxText);
         var textColor = entry.Done ? TextDim with { W = 0.8f } : TextMain;
         Text(drawList, new Vector2(textX, textY), textColor, title, outline);
@@ -386,13 +387,21 @@ internal sealed class HudWindow : Window, IDisposable
             drawList.AddLine(new Vector2(textX, strikeY), new Vector2(textX + ImGui.CalcTextSize(title).X, strikeY),
                              Col(TextDim with { W = 0.7f }), MathF.Max(1f, S));
         }
-        if (rowHovered && title != entry.Title)
+        if (rowHovered && automatic)
+            ImGui.SetTooltip(title != entry.Title ? $"{entry.Title}\nSuivi automatique en jeu" : "Suivi automatique en jeu");
+        else if (rowHovered && title != entry.Title)
             ImGui.SetTooltip(entry.Title);
 
+        // Les objectifs automatiques portent une petite baguette à la place des boutons − et +.
+        if (automatic)
+            Icon(drawList, FontAwesomeIcon.Magic, origin + new Vector2(badgeLocal + small / 2f, rowH / 2f),
+                 Accent with { W = 0.75f }, 0.6f);
+
         if (counter)
-        {
             Text(drawList, new Vector2(origin.X + countLocal, textY), entry.Done ? Success : TextDim, countText, outline);
 
+        if (counter && !automatic)
+        {
             // − et + à gauche du compteur, visibles au survol de la ligne.
             var by = y + MathF.Round((rowH - small) / 2f);
             ImGui.SetCursorPos(new Vector2(stepsLocal, by));
@@ -401,7 +410,7 @@ internal sealed class HudWindow : Window, IDisposable
             if (Step("##plus", FontAwesomeIcon.Plus, small, hovered) && entry.Set(entry.Count + 1)) plugin.Save();
         }
 
-        if (clicked)
+        if (clicked && !automatic)
         {
             // Un clic valide ou annule. Pour un compteur, il ajoute une unité, puis remet à zéro une fois plein.
             var target = entry.Done ? 0 : counter ? entry.Count + 1 : entry.Goal;
@@ -439,8 +448,13 @@ internal sealed class HudWindow : Window, IDisposable
         }
         ImGui.TextColored(TextDim, entry.Title);
         ImGui.Separator();
-        if (!entry.Done && ImGui.Selectable("Valider l'objectif") && entry.Set(entry.Goal)) plugin.Save();
-        if (entry.Count > 0 && ImGui.Selectable("Remettre à zéro") && entry.Set(0)) plugin.Save();
+        if (agenda.IsAutomatic(entry))
+            ImGui.TextColored(TextDim, "Suivi automatique en jeu");
+        else
+        {
+            if (!entry.Done && ImGui.Selectable("Valider l'objectif") && entry.Set(entry.Goal)) plugin.Save();
+            if (entry.Count > 0 && ImGui.Selectable("Remettre à zéro") && entry.Set(0)) plugin.Save();
+        }
         if (ImGui.Selectable("Masquer cet objectif"))
         {
             entry.Hidden = true;

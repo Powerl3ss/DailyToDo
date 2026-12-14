@@ -67,6 +67,11 @@ public sealed class Agenda
     public bool HideDone { get; set; }
     public bool Auto { get; set; } = true;
 
+    // Objectifs tenus par la détection en jeu : tant qu'elle est active, le joueur ne les coche pas lui-même.
+    public static readonly string[] Detected = { "mini", "craft", "gather", "special" };
+
+    public bool IsAutomatic(Entry entry) => Auto && Array.IndexOf(Detected, entry.Id) >= 0;
+
     public static Agenda Create()
     {
         var a = new Agenda();

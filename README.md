@@ -30,7 +30,7 @@ Depuis la 0.1.1, l’identifiant `Powerl3ssDailyToDo` sépare la configuration d
 - **Punaise** : verrouille la position et la largeur. Une fois verrouillé, le HUD peut aussi laisser passer les clics (option dans les réglages).
 - **Chevron** : replie le HUD sur son en-tête et sa barre de progression.
 - **Roue** : ouvre les réglages. **Œil barré** : masque le HUD.
-- **Clic sur une ligne** : valide l’objectif. Sur un compteur, chaque clic ajoute une unité, puis remet à zéro une fois plein. Les boutons **−** et **+** apparaissent au survol pour corriger.
+- **Clic sur une ligne** : valide l’objectif (sauf ceux suivis par la détection en jeu). Sur un compteur, chaque clic ajoute une unité, puis remet à zéro une fois plein. Les boutons **−** et **+** apparaissent au survol pour corriger.
 - **Clic droit sur une ligne** : valider, remettre à zéro, masquer l’objectif.
 - Un objectif qui avance, à la main ou détecté en jeu, s’illumine un instant. Le survol d’une échéance donne l’heure locale du renouvellement.
 
@@ -51,9 +51,10 @@ Les compteurs terminés et partiels repartent à zéro à l’échéance, même 
 
 ## Détection expérimentale
 
-- Mini Cactpot : compte les résultats observés lorsque le plugin fonctionne. Corrige les tickets déjà joués avant son chargement avec **+**.
+- Mini Cactpot : compte les résultats observés lorsque le plugin fonctionne. Les tickets joués avant son chargement ne sont pas vus.
 - Grande compagnie : ouvre la fenêtre des livraisons. Le plugin estime les remises depuis les lignes indisponibles des métiers identifiés. Les objectifs correspondent aux 11 métiers débloqués.
 - Commandes spéciales : le compteur est lu quand les données du client sont initialisées pour la semaine en cours.
+- Tant que la détection est active, ces quatre objectifs portent une petite baguette dans le HUD et ne se cochent pas à la main. Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels.
 - Les autres activités et tes objectifs personnels sont manuels. Les réinitialisations fonctionnent même si tu désactives la détection.
 
 Aucune action de jeu n’est envoyée. La configuration est sauvegardée localement par Dalamud. La détection doit encore être validée en jeu.
