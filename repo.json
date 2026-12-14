@@ -3,7 +3,7 @@
     "Author": "Powerl3ss",
     "Name": "DailyToDo",
     "InternalName": "Powerl3ssDailyToDo",
-    "AssemblyVersion": "0.2.8.0",
+    "AssemblyVersion": "0.2.9.0",
     "Description": "/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Mini Cactpot, livraisons et objectifs personnels, avec détection en jeu expérimentale.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Powerl3ss/DailyToDo",
@@ -24,8 +24,9 @@
     "DownloadLinkInstall": "https://github.com/Powerl3ss/DailyToDo/releases/latest/download/latest.zip",
     "DownloadLinkTesting": "https://github.com/Powerl3ss/DailyToDo/releases/latest/download/latest.zip",
     "DownloadLinkUpdate": "https://github.com/Powerl3ss/DailyToDo/releases/latest/download/latest.zip",
+    "IconUrl": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/DailyToDo/images/icon.png",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797286917
+    "LastUpdate": 1797289364
   }
 ]
