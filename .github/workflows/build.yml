@@ -98,6 +98,7 @@ jobs:
           $manifest | Add-Member -Force NoteProperty DownloadLinkInstall $download
           $manifest | Add-Member -Force NoteProperty DownloadLinkTesting $download
           $manifest | Add-Member -Force NoteProperty DownloadLinkUpdate  $download
+          $manifest | Add-Member -Force NoteProperty IconUrl "https://raw.githubusercontent.com/${{ github.repository }}/main/DailyToDo/images/icon.png"
           $manifest | Add-Member -Force NoteProperty IsHide $false
           $manifest | Add-Member -Force NoteProperty IsTestingExclusive $false
           $manifest | Add-Member -Force NoteProperty LastUpdate ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
