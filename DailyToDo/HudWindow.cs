@@ -94,11 +94,12 @@ internal sealed class HudWindow : Window, IDisposable
         var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
         windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero)
                             .Push(ImGuiStyleVar.WindowRounding, 12f * S)
-                            .Push(ImGuiStyleVar.WindowBorderSize, 1f)
+                            .Push(ImGuiStyleVar.WindowBorderSize, Cfg.HudBorder ? 1f : 0f)
                             .Push(ImGuiStyleVar.WindowMinSize, new Vector2(40f, 20f) * S)
                             .Push(ImGuiStyleVar.PopupRounding, 8f * S);
         windowColors = ImRaii.PushColor(ImGuiCol.WindowBg, WindowBg with { W = opacity })
-                             .Push(ImGuiCol.Border, Line with { W = Line.W * MathF.Min(1f, opacity * 2f) })
+                             // Fin contour clair, comme le chat de BetterChat. Il reste visible même sans fond.
+                             .Push(ImGuiCol.Border, new Vector4(1f, 1f, 1f, 0.12f))
                              .Push(ImGuiCol.PopupBg, PopupBg)
                              .Push(ImGuiCol.Header, Accent with { W = 0.18f })
                              .Push(ImGuiCol.HeaderHovered, Accent with { W = 0.28f })

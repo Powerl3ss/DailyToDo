@@ -34,7 +34,7 @@ Depuis la 0.1.1, l’identifiant `Powerl3ssDailyToDo` sépare la configuration d
 - **Clic droit sur une ligne** : valider, remettre à zéro, masquer l’objectif.
 - Un objectif qui avance, à la main ou détecté en jeu, s’illumine un instant. Le survol d’une échéance donne l’heure locale du renouvellement.
 
-Le HUD s’efface pendant les cinématiques et les chargements, et au choix en combat ou en instance. Opacité du fond, taille du texte, contour du texte et couleur d’accent se règlent dans **Affichage du HUD**. **Replacer le HUD** le ramène à l’écran s’il s’est perdu.
+Le HUD s’efface pendant les cinématiques et les chargements, et au choix en combat ou en instance. Opacité du fond, contour du HUD, taille du texte, contour du texte et couleur d’accent se règlent dans **Affichage du HUD**. **Replacer le HUD** le ramène à l’écran s’il s’est perdu.
 
 ## Les objectifs
 

@@ -249,6 +249,7 @@ internal sealed class SettingsWindow : Window
         Section("Apparence");
         Slider("Opacité du fond", "0 = fond complètement retiré.", Cfg.HudOpacity, 0f, 1f, "%.2f", v => Cfg.HudOpacity = v);
         Slider("Taille du texte", null, Cfg.FontSize, 12f, 26f, "%.0f px", v => Cfg.FontSize = MathF.Round(v));
+        Toggle("Contour du HUD", "Un fin liseré clair autour du HUD, comme pour le chat de BetterChat.", Cfg.HudBorder, v => Cfg.HudBorder = v);
         Toggle("Contour sombre autour du texte", "Garde le texte lisible sur le décor quand le fond est transparent.",
                Cfg.TextOutline, v => Cfg.TextOutline = v);
         var color = Cfg.AccentColor;
@@ -267,6 +268,7 @@ internal sealed class SettingsWindow : Window
             Cfg.HudOpacity = d.HudOpacity;
             Cfg.FontSize = d.FontSize;
             Cfg.TextOutline = d.TextOutline;
+            Cfg.HudBorder = d.HudBorder;
             Cfg.AccentColor = d.AccentColor;
             Cfg.ShowCountdowns = d.ShowCountdowns;
             Cfg.HideInCombat = d.HideInCombat;

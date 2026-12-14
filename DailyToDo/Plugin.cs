@@ -28,6 +28,7 @@ public sealed class Configuration : IPluginConfiguration
     public float HudOpacity { get; set; } = 0.78f;
     public float FontSize { get; set; } = 16f;
     public bool TextOutline { get; set; } = true;
+    public bool HudBorder { get; set; } = true;
     public bool HideInCombat { get; set; }
     public bool HideInDuty { get; set; }
     public bool ShowCountdowns { get; set; } = true;
