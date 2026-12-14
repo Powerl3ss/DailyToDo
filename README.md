@@ -2,12 +2,17 @@
 
 Un carnet en français pour Final Fantasy XIV et Dalamud 15. Tape `/dailytodo` pour ouvrir ou fermer la fenêtre. Chaque personnage a sa propre liste et sa propre progression.
 
-## Installation de la version de test
+## Installation dans Dalamud
 
-1. Dans [Actions](https://github.com/Powerl3ss/DailyToDo/actions/workflows/build.yml), ouvre une compilation réussie et télécharge l’archive **DailyToDo** dans les artefacts.
-2. Décompresse la DLL et le fichier JSON ensemble dans un dossier dédié.
-3. Dans `/xlsettings`, onglet **Experimental**, ajoute le chemin de **DailyToDo.dll** à **Dev Plugin Locations** et enregistre.
-4. Dans `/xlplugins`, ouvre les plugins de développement et active DailyToDo.
+1. Si tu as déjà installé la version de développement, désactive-la et retire son chemin dans **Dev Plugin Locations**.
+2. Si tu utilises déjà Powerl3ssPlugins, passe à l’étape 3. Sinon, dans `/xlsettings` → **Experimental** → **Custom Plugin Repositories**, ajoute et active cette adresse, puis enregistre.
+
+   ```
+   https://raw.githubusercontent.com/Powerl3ss/Powerl3ssPlugins/main/repo.json
+   ```
+
+3. Ouvre `/xlplugins`, actualise la liste, cherche **DailyToDo** et clique sur **Installer**.
+4. Tape `/dailytodo` pour ouvrir ton carnet.
 
 ## Mon carnet
 
