@@ -460,14 +460,16 @@ internal sealed class HudWindow : Window, IDisposable
         using var tip = Tip.Begin();
         Tip.Title(entry.Title);
 
-        if (automatic && entry.Id == Agenda.RetainersId)
-            RetainerLines(agenda, now);
-        else if (entry.Goal > 1)
-            Tip.Line(FontAwesomeIcon.Tasks, entry.Done ? Tip.Good : Accent, $"{entry.Count}/{entry.Goal}",
-                     entry.Done ? "terminé" : $"encore {entry.Goal - entry.Count}");
-        else
-            Tip.Line(entry.Done ? FontAwesomeIcon.CheckCircle : FontAwesomeIcon.Circle, entry.Done ? Tip.Good : Tip.Dim,
-                     entry.Done ? "Fait" : "À faire");
+        // Tout objectif accompli affiche la même coche « Fait », servants tous en mission compris.
+        var retainers = automatic && entry.Id == Agenda.RetainersId;
+        if (entry.Done)
+            Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, "Fait");
+        else if (!retainers && entry.Goal > 1)
+            Tip.Line(FontAwesomeIcon.Tasks, Accent, $"{entry.Count}/{entry.Goal}", $"encore {entry.Goal - entry.Count}");
+        else if (!retainers)
+            Tip.Line(FontAwesomeIcon.Circle, Tip.Dim, "À faire");
+        if (retainers)
+            RetainerLines(agenda, now, entry.Done);
 
         if (entry.Cycle != Cycle.Once)
         {
@@ -486,7 +488,7 @@ internal sealed class HudWindow : Window, IDisposable
     }
 
     /// <summary>Une ligne par servant : mission terminée, sans mission, ou en mission avec le temps restant.</summary>
-    private static void RetainerLines(Agenda agenda, DateTimeOffset now)
+    private static void RetainerLines(Agenda agenda, DateTimeOffset now, bool done)
     {
         if (agenda.Retainers.Count == 0)
         {
@@ -496,7 +498,8 @@ internal sealed class HudWindow : Window, IDisposable
         }
 
         var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
-        Tip.Line(FontAwesomeIcon.Tasks, ready > 0 ? Tip.Accent : Tip.Dim, $"{ready}/{agenda.Retainers.Count}",
+        if (!done)
+            Tip.Line(FontAwesomeIcon.Tasks, ready > 0 ? Tip.Accent : Tip.Dim, $"{ready}/{agenda.Retainers.Count}",
                  ready == 0 ? "aucune mission terminée" : ready == 1 ? "mission terminée" : "missions terminées");
         foreach (var r in agenda.Retainers)
         {
