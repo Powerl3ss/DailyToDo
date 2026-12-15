@@ -78,7 +78,7 @@ internal static class Ui
         pos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
         if (outline > 0.01f)
         {
-            var shadow = Col(new Vector4(0f, 0f, 0f, Math.Clamp(outline, 0f, 1f) * 0.85f * color.W));
+            var shadow = Col(new Vector4(0f, 0f, 0f, Math.Clamp(outline, 0f, 1f) * color.W));
             var o = MathF.Max(1f, MathF.Round(S));
             drawList.AddText(pos + new Vector2(-o, 0f), shadow, text);
             drawList.AddText(pos + new Vector2(o, 0f), shadow, text);

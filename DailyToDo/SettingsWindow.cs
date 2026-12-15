@@ -273,6 +273,8 @@ internal sealed class SettingsWindow : Window, IDisposable
         Toggle("Contour du HUD", "Un fin liseré clair autour du HUD, comme pour le chat de BetterChat.", Cfg.HudBorder, v => Cfg.HudBorder = v);
         Toggle("Contour sombre autour du texte", "Garde le texte lisible sur le décor quand le fond est transparent.",
                Cfg.TextOutline, v => Cfg.TextOutline = v);
+        using (ImRaii.Disabled(!Cfg.TextOutline))
+            Slider("Intensité du contour", null, Cfg.OutlineStrength, 0.1f, 1f, "%.2f", v => Cfg.OutlineStrength = v);
         var color = Cfg.AccentColor;
         if (ImGui.ColorEdit4("##accent", ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel | ImGuiColorEditFlags.NoAlpha))
             Cfg.AccentColor = color with { W = 1f };
@@ -290,6 +292,7 @@ internal sealed class SettingsWindow : Window, IDisposable
             Cfg.HudOpacity = d.HudOpacity;
             Cfg.FontSize = d.FontSize;
             Cfg.TextOutline = d.TextOutline;
+            Cfg.OutlineStrength = d.OutlineStrength;
             Cfg.HudBorder = d.HudBorder;
             Cfg.AccentColor = d.AccentColor;
             Cfg.ShowCountdowns = d.ShowCountdowns;

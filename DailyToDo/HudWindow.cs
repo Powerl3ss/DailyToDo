@@ -129,8 +129,8 @@ internal sealed class HudWindow : Window, IDisposable
         return font.Available ? font : null;
     }
 
-    /// <summary>Le contour s'efface à mesure que le fond devient opaque, où il ne sert plus à rien.</summary>
-    private float Outline => Cfg.TextOutline ? Math.Clamp(1.1f - Cfg.HudOpacity, 0.2f, 1f) : 0f;
+    /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
+    private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
 
     public override void Draw()
     {
