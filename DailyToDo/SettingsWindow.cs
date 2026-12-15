@@ -210,26 +210,51 @@ internal sealed class SettingsWindow : Window, IDisposable
             if (IconButton("##descendre", FontAwesomeIcon.ChevronDown, button, Accent, tip: last ? null : "Descendre") && a.Move(x, 1)) plugin.Save();
         ImGui.SameLine(0f, 8f * S);
 
-        ImGui.SetNextItemWidth(goalW);
-        var g = x.Goal;
-        if (ImGui.InputInt("##quantite", ref g))
+        if (a.IsAutomatic(x))
+            FixedGoal(x, goalW);
+        else
         {
-            g = Math.Clamp(g, 1, 999);
-            if (g != x.Goal)
+            ImGui.SetNextItemWidth(goalW);
+            var g = x.Goal;
+            if (ImGui.InputInt("##quantite", ref g))
             {
-                x.Goal = g;
-                x.Observed = Math.Min(x.Observed, g);
-                x.Set(Math.Min(x.Count, g));
-                plugin.Save();
+                g = Math.Clamp(g, 1, 999);
+                if (g != x.Goal)
+                {
+                    x.Goal = g;
+                    x.Observed = Math.Min(x.Observed, g);
+                    x.Set(Math.Min(x.Count, g));
+                    plugin.Save();
+                }
             }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Quantité à atteindre");
         }
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Quantité à atteindre");
 
         if (!x.BuiltIn)
         {
             ImGui.SameLine(0f, 4f * S);
             if (IconButton("##supprimer", FontAwesomeIcon.TrashAlt, button, Danger, tip: "Supprimer l'objectif")) deleting = x.Id;
         }
+    }
+
+    /// <summary>Quantité en lecture seule : la détection en jeu la fixe, la modifier fausserait le suivi.</summary>
+    private void FixedGoal(Entry x, float width)
+    {
+        var height = ImGui.GetFrameHeight();
+        var min = ImGui.GetCursorScreenPos();
+        var max = min + new Vector2(width, height);
+        ImGui.InvisibleButton("##quantiteFixe", new Vector2(width, height));
+        var drawList = ImGui.GetWindowDrawList();
+        drawList.AddRectFilled(min, max, Col(InputBg with { W = 0.45f }), ImGui.GetStyle().FrameRounding);
+        var padding = ImGui.GetStyle().FramePadding;
+        var label = x.Id == Agenda.RetainersId ? "selon servants" : x.Goal.ToString();
+        drawList.AddText(new Vector2(MathF.Round(min.X + padding.X), MathF.Round(min.Y + (height - ImGui.GetTextLineHeight()) / 2f)),
+                         Col(TextDim), Fit(label, width - padding.X * 2f - height * 0.7f));
+        Icon(drawList, FontAwesomeIcon.Lock, new Vector2(max.X - height / 2f, (min.Y + max.Y) / 2f), TextDim with { W = 0.7f }, 0.6f);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(x.Id == Agenda.RetainersId
+                ? "Fixée par la détection en jeu : le nombre de servants."
+                : "Fixée par la détection en jeu.\nDésactiver la détection pour la modifier.");
     }
 
     // ------------------------------------------------------------ Affichage

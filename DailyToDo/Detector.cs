@@ -93,7 +93,7 @@ internal sealed unsafe class Detector : IDisposable
     public bool Read(Agenda agenda, DateTimeOffset now)
     {
         Entry? Find(string id) => agenda.Items.FirstOrDefault(x => x.Id == id);
-        var changed = false;
+        var changed = agenda.RestoreDetectedGoals();
 
         if (Find("mini") is { } mini)
         {

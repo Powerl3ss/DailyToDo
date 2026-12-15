@@ -114,6 +114,28 @@ public sealed class Agenda
         return changed;
     }
 
+    // Quantités d'origine des objectifs du jeu, celles que la détection sait remplir.
+    private static readonly Dictionary<string, int> DefaultGoals = Create().Items.ToDictionary(x => x.Id, x => x.Goal);
+
+    /// <summary>
+    /// Tant que la détection est active, un objectif du jeu garde sa quantité d'origine : une quantité modifiée
+    /// fausserait la lecture. Les servants font exception, leur quantité suit le nombre de servants.
+    /// </summary>
+    public bool RestoreDetectedGoals()
+    {
+        var changed = false;
+        foreach (var entry in Items)
+        {
+            if (entry.Id == RetainersId || !IsAutomatic(entry) || !DefaultGoals.TryGetValue(entry.Id, out var goal) || entry.Goal == goal)
+                continue;
+            entry.Goal = goal;
+            entry.Observed = Math.Min(entry.Observed, goal);
+            entry.Count = Math.Min(entry.Count, goal);
+            changed = true;
+        }
+        return changed;
+    }
+
     /// <summary>Ajoute les objectifs du jeu apparus dans une version plus récente, sans toucher aux autres.</summary>
     public bool EnsureBuiltIns()
     {

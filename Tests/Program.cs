@@ -76,6 +76,13 @@ staff.Retainers[0].Venture = 7; staff.Retainers[0].Complete = t0.ToUnixTimeSecon
 staff.Retainers[1].Complete = t0.ToUnixTimeSeconds() + 9000;
 staff.Retainers[2].Complete = t0.ToUnixTimeSeconds() + 9000;
 Check(staff.SyncRetainers(t0) && missions.Done, "Servants : tous en mission");
+var goals = Agenda.Create();
+var allied = goals.Items.Single(x => x.Id == "society");
+allied.Goal = 5; allied.Set(5);
+Check(goals.RestoreDetectedGoals() && allied.Goal == 12 && allied.Count == 5 && !goals.RestoreDetectedGoals(), "Quantité d'origine rétablie");
+var mine = goals.Items.Single(x => x.Id == "mini");
+goals.Auto = false; mine.Goal = 2;
+Check(!goals.RestoreDetectedGoals() && mine.Goal == 2, "Sans détection, la quantité reste libre");
 var order = Agenda.Create();
 var weekly = order.Items.Where(x => x.Cycle == Cycle.Weekly).Select(x => x.Id).ToArray();
 var tails = order.Items.Single(x => x.Id == "tails");
