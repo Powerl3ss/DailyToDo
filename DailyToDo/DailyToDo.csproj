@@ -1,11 +1,11 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <AssemblyName>Powerl3ssDailyToDo</AssemblyName>
     <Author>Powerl3ss</Author>
     <Name>DailyToDo</Name>
     <Punchline>Tes objectifs du jour et de la semaine dans un HUD déplaçable, personnage par personnage.</Punchline>
-    <Description>/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Missions aléatoires, sociétés alliées, chasse, Mini Cactpot, livraisons et objectifs personnels, cochés automatiquement par la lecture du jeu.</Description>
+    <Description>/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Missions aléatoires, sociétés alliées, chasse, Mini Cactpot, livraisons, missions des servants et objectifs personnels, cochés automatiquement par la lecture du jeu.</Description>
     <RepoUrl>https://github.com/Powerl3ss/DailyToDo</RepoUrl>
     <Tags>daily;todo;weekly;livraisons;hud</Tags>
     <Nullable>enable</Nullable>

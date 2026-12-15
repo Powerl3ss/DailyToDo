@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Hooking;
@@ -170,11 +171,48 @@ internal sealed unsafe class Detector : IDisposable
                 changed |= tails.Observe(tails.Goal);
         }
 
+        changed |= ReadRetainers(agenda);
+        changed |= agenda.SyncRetainers(now);
+
         var doma = DomanEnclaveManager.Instance();
         if (doma != null && doma->State.Allowance > 0 && Find("doma") is { } enclave)
             changed |= enclave.Sync(doma->State.Donated >= doma->State.Allowance ? enclave.Goal : 0);
 
         return changed;
+    }
+
+    /// <summary>
+    /// Copie l'état des servants quand le jeu l'a chargé. Entre deux lectures, les heures de fin suffisent
+    /// à savoir qui a terminé, même loin d'une cloche d'appel.
+    /// </summary>
+    private static bool ReadRetainers(Agenda agenda)
+    {
+        var manager = RetainerManager.Instance();
+        if (manager == null || !manager->IsReady) return false;
+        var count = manager->GetRetainerCount();
+        if (count == 0) return false;
+
+        var seen = new System.Collections.Generic.List<RetainerState>(count);
+        for (uint i = 0; i < count; i++)
+        {
+            var retainer = manager->GetRetainerBySortedIndex(i);
+            // Un servant sans classe ne peut pas partir en mission ; un servant désactivé n'est pas utilisable.
+            if (retainer == null || retainer->RetainerId == 0 || !retainer->Available || retainer->ClassJob == 0) continue;
+            var raw = retainer->Name;
+            var length = raw.IndexOf((byte)0);
+            seen.Add(new RetainerState
+            {
+                Name = Encoding.UTF8.GetString(length < 0 ? raw : raw[..length]),
+                Venture = retainer->VentureId,
+                Complete = retainer->VentureComplete,
+            });
+        }
+
+        var same = seen.Count == agenda.Retainers.Count && seen.Zip(agenda.Retainers).All(p =>
+            p.First.Name == p.Second.Name && p.First.Venture == p.Second.Venture && p.First.Complete == p.Second.Complete);
+        if (same) return false;
+        agenda.Retainers = seen;
+        return true;
     }
 
     private bool HuntComplete(MobHunt* hunt, byte mark)

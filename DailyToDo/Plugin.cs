@@ -139,6 +139,7 @@ public sealed class Plugin : IDalamudPlugin
                 Config.Characters[id] = agenda = Agenda.Create();
                 dirty = true;
             }
+            dirty |= agenda.EnsureBuiltIns();
             Current = agenda;
             nextRead = 0;
             // Juste après la connexion, certaines données du jeu ne sont pas encore arrivées : on les laisse s'installer.

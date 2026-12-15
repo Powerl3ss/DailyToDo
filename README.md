@@ -62,6 +62,7 @@ Le plugin lit l’avancement dans les données que le jeu tient déjà à jour. 
 | Livraisons de grande compagnie | Les lignes déjà livrées, à l’ouverture de la fenêtre des livraisons. |
 | Commandes spéciales | Les commandes utilisées cette semaine, une fois les données du client chargées. |
 | Carnet de Khloe | Le carnet de la semaine rempli (9 vignettes) ou déjà rendu. |
+| Missions des servants | Chaque servant : sans mission, mission terminée ou en mission jusqu’à telle heure. L’objectif est atteint quand tous sont en mission. Le HUD affiche « 1 terminé · 1 libre » ou « retour dans 2 h 10 », et le détail au survol. Les heures de fin sont gardées, donc le statut reste juste loin d’une cloche d’appel ; les données sont relues dès que le jeu les charge (par exemple à une cloche). |
 | Enclave de Doma | Les dons de la semaine face au plafond, après un passage dans l’enclave. |
 
 Tant que la détection est active, ces objectifs portent une petite baguette dans le HUD et ne se cochent pas à la main. Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels. Les objectifs personnels restent toujours manuels, et les réinitialisations fonctionnent même sans détection.

@@ -315,9 +315,10 @@ internal sealed class HudWindow : Window, IDisposable
     {
         var drawList = ImGui.GetWindowDrawList();
         var lineH = ImGui.GetTextLineHeight();
-        var counter = entry.Goal > 1;
+        var retainers = automatic && entry.Id == Agenda.RetainersId ? RetainerSummary(plugin.Current!, DateTimeOffset.UtcNow) : null;
+        var counter = entry.Goal > 1 || retainers != null;
         var small = MathF.Round(lineH + 2f * S);
-        var countText = counter ? $"{entry.Count}/{entry.Goal}" : "";
+        var countText = retainers?.Label ?? (counter ? $"{entry.Count}/{entry.Goal}" : "");
         var countW = counter ? ImGui.CalcTextSize(countText).X : 0f;
         var gap = 4f * S;
 
@@ -388,7 +389,9 @@ internal sealed class HudWindow : Window, IDisposable
             drawList.AddLine(new Vector2(textX, strikeY), new Vector2(textX + ImGui.CalcTextSize(title).X, strikeY),
                              Col(TextDim with { W = 0.7f }), MathF.Max(1f, S));
         }
-        if (rowHovered && automatic)
+        if (rowHovered && retainers != null)
+            ImGui.SetTooltip(retainers.Value.Details);
+        else if (rowHovered && automatic)
             ImGui.SetTooltip(title != entry.Title ? $"{entry.Title}\nSuivi automatique en jeu" : "Suivi automatique en jeu");
         else if (rowHovered && title != entry.Title)
             ImGui.SetTooltip(entry.Title);
@@ -399,7 +402,10 @@ internal sealed class HudWindow : Window, IDisposable
                  Accent with { W = 0.75f }, 0.6f);
 
         if (counter)
-            Text(drawList, new Vector2(origin.X + countLocal, textY), entry.Done ? Success : TextDim, countText, outline);
+        {
+            var countColor = entry.Done ? Success : retainers?.Waiting > 0 ? Accent : TextDim;
+            Text(drawList, new Vector2(origin.X + countLocal, textY), countColor, countText, outline);
+        }
 
         if (counter && !automatic)
         {
@@ -464,6 +470,37 @@ internal sealed class HudWindow : Window, IDisposable
         ImGui.Separator();
         if (ImGui.Selectable("Gérer les objectifs")) plugin.OpenSettings(true);
         ImGui.EndPopup();
+    }
+
+    /// <summary>Résumé des servants : qui attend le joueur, et quand le prochain rentre.</summary>
+    internal static (string Label, string Details, int Waiting)? RetainerSummary(Agenda agenda, DateTimeOffset now)
+    {
+        if (agenda.Retainers.Count == 0)
+            return ("à charger", "Données des servants pas encore lues.\nUn passage à une cloche d'appel suffit.", 0);
+
+        var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
+        var idle = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Idle);
+        string label;
+        if (ready + idle == 0)
+        {
+            var next = agenda.Retainers.Min(r => r.Complete);
+            label = $"retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(next) - now)}";
+        }
+        else
+        {
+            var parts = new List<string>();
+            if (ready > 0) parts.Add(ready == 1 ? "1 terminé" : $"{ready} terminés");
+            if (idle > 0) parts.Add(idle == 1 ? "1 libre" : $"{idle} libres");
+            label = string.Join(" · ", parts);
+        }
+
+        var lines = agenda.Retainers.Select(r => r.StatusAt(now) switch
+        {
+            RetainerStatus.Idle => $"{r.Name} : sans mission",
+            RetainerStatus.Ready => $"{r.Name} : mission terminée",
+            _ => $"{r.Name} : en mission, retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(r.Complete) - now)}",
+        });
+        return (label, string.Join("\n", lines), ready + idle);
     }
 
     internal static string Remaining(TimeSpan left)

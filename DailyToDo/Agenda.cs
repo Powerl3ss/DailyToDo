@@ -71,6 +71,19 @@ public sealed class Entry
     }
 }
 
+/// <summary>Dernier état connu d'un servant : le jeu ne le communique qu'une fois les données des servants chargées.</summary>
+public sealed class RetainerState
+{
+    public string Name { get; set; } = "";
+    public ushort Venture { get; set; }
+    public long Complete { get; set; } // fin de la mission, en secondes Unix
+
+    public RetainerStatus StatusAt(DateTimeOffset now) =>
+        Venture == 0 ? RetainerStatus.Idle : Complete <= now.ToUnixTimeSeconds() ? RetainerStatus.Ready : RetainerStatus.Busy;
+}
+
+public enum RetainerStatus { Idle, Ready, Busy }
+
 public sealed class Agenda
 {
     public List<Entry> Items { get; set; } = new();
@@ -81,8 +94,38 @@ public sealed class Agenda
     public static readonly string[] Detected =
     {
         "mini", "level", "expert", "front", "society", "hunt", "craft", "gather", "special",
-        "tails", "alliance", "trial", "normal", "story", "doma",
+        "tails", "alliance", "trial", "normal", "story", "doma", "retainers",
     };
+
+    public const string RetainersId = "retainers";
+    public List<RetainerState> Retainers { get; set; } = new();
+
+    /// <summary>
+    /// Les servants occupés comptent comme faits : l'objectif est atteint quand tous sont en mission.
+    /// Calculé à partir des heures de fin, il reste juste même loin d'une cloche d'appel.
+    /// </summary>
+    public bool SyncRetainers(DateTimeOffset now)
+    {
+        var entry = Items.FirstOrDefault(x => x.Id == RetainersId);
+        if (entry == null || Retainers.Count == 0) return false;
+        var changed = entry.Goal != Retainers.Count;
+        entry.Goal = Retainers.Count;
+        changed |= entry.Sync(Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Busy));
+        return changed;
+    }
+
+    /// <summary>Ajoute les objectifs du jeu apparus dans une version plus récente, sans toucher aux autres.</summary>
+    public bool EnsureBuiltIns()
+    {
+        var added = false;
+        foreach (var entry in Create().Items)
+        {
+            if (Items.Any(x => x.Id == entry.Id)) continue;
+            Items.Add(entry);
+            added = true;
+        }
+        return added;
+    }
 
     public bool IsAutomatic(Entry entry) => Auto && Array.IndexOf(Detected, entry.Id) >= 0;
 
@@ -106,6 +149,7 @@ public sealed class Agenda
         Add("normal", "Mission aléatoire · Raid normal", hidden: true);
         Add("story", "Mission aléatoire · Épopée", hidden: true);
         Add("doma", "Dons à l’enclave de Doma", 1, Cycle.Weekly, true);
+        Add(RetainersId, "Missions des servants", 1, Cycle.Once);
         return a;
     }
 
