@@ -496,7 +496,7 @@ internal sealed class HudWindow : Window, IDisposable
         }
 
         var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
-        Tip.Line(FontAwesomeIcon.Tasks, ready > 0 ? Accent : Tip.Dim, $"{ready}/{agenda.Retainers.Count}",
+        Tip.Line(FontAwesomeIcon.Tasks, ready > 0 ? Tip.Accent : Tip.Dim, $"{ready}/{agenda.Retainers.Count}",
                  ready == 0 ? "aucune mission terminée" : ready == 1 ? "mission terminée" : "missions terminées");
         foreach (var r in agenda.Retainers)
         {
