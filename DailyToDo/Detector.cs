@@ -9,7 +9,8 @@ using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Lumina.Excel;
-using Lumina.Excel.Sheets;
+using MobHuntOrder = Lumina.Excel.Sheets.MobHuntOrder;
+using MobHuntOrderType = Lumina.Excel.Sheets.MobHuntOrderType;
 
 namespace DailyToDo;
 
