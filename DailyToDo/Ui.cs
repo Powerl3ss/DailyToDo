@@ -54,19 +54,52 @@ internal static class Ui
         }
     }
 
-    /// <summary>Bouton icône sans fond : un léger fond au survol, teinté quand il est actif.</summary>
-    internal static bool IconButton(string id, FontAwesomeIcon icon, float size, Vector4 accent, bool active = false, string? tip = null)
+    /// <summary>
+    /// Icône à la taille native de la police des icônes, comme dans BetterChat, centrée sur son dessin réel
+    /// (et non sur sa case) et calée sur un pixel entier pour rester nette.
+    /// </summary>
+    internal static unsafe void IconCentered(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 min, Vector2 max, Vector4 color)
+    {
+        using (ImRaii.PushFont(UiBuilder.IconFont))
+        {
+            var glyphText = icon.ToIconString();
+            var font = ImGui.GetFont();
+            var glyph = font.FindGlyph((char)icon);
+            var middle = glyph != null && font.FontSize > 0f
+                ? new Vector2(glyph->X0 + glyph->X1, glyph->Y0 + glyph->Y1) * (ImGui.GetFontSize() / font.FontSize) / 2f
+                : ImGui.CalcTextSize(glyphText) / 2f;
+            var pos = (min + max) / 2f - middle;
+            drawList.AddText(new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y)), Col(color), glyphText);
+        }
+    }
+
+    /// <summary>Largeur de l'icône à sa taille native.</summary>
+    internal static float IconWidth(FontAwesomeIcon icon)
+    {
+        using (ImRaii.PushFont(UiBuilder.IconFont))
+            return ImGui.CalcTextSize(icon.ToIconString()).X;
+    }
+
+    /// <summary>
+    /// Bouton icône identique à ceux de BetterChat : icône à taille native, fond arrondi au survol, teinté quand il est actif.
+    /// <paramref name="backdrop"/> pose un léger fond sombre derrière l'icône pour la détacher du décor.
+    /// </summary>
+    internal static bool IconButton(string id, FontAwesomeIcon icon, float size, Vector4 accent, bool active = false,
+                                    string? tip = null, float backdrop = 0f, bool brightIdle = false)
     {
         var min = ImGui.GetCursorScreenPos();
         var max = min + new Vector2(size, size);
         var clicked = ImGui.InvisibleButton(id, new Vector2(size, size));
         var hovered = ImGui.IsItemHovered();
         var drawList = ImGui.GetWindowDrawList();
+        if (backdrop > 0.001f)
+            drawList.AddRectFilled(min, max, Col(new Vector4(0f, 0f, 0f, backdrop)), 7f * S);
         if (active)
-            drawList.AddRectFilled(min, max, Col(accent with { W = 0.22f }), 6f * S);
+            drawList.AddRectFilled(min, max, Col(accent with { W = 0.20f }), 7f * S);
         else if (hovered)
-            drawList.AddRectFilled(min, max, Col(Hover), 6f * S);
-        Icon(drawList, icon, (min + max) / 2f, active ? accent with { W = 1f } : hovered ? TextMain : TextDim, 0.78f);
+            drawList.AddRectFilled(min, max, Col(Hover), 7f * S);
+        var idle = brightIdle ? Vector4.Lerp(TextDim, TextMain, 0.6f) : TextDim;
+        IconCentered(drawList, icon, min, max, active ? accent with { W = 1f } : hovered ? TextMain : idle);
         if (hovered && tip != null)
             Tip.Show(tip);
         return clicked;

@@ -129,6 +129,13 @@ internal sealed class HudWindow : Window, IDisposable
         return font.Available ? font : null;
     }
 
+    /// <summary>
+    /// Léger fond sombre derrière les boutons de l'en-tête, comme dans BetterChat : il s'estompe quand le fond du HUD
+    /// devient opaque et disparaît sans contour du texte.
+    /// </summary>
+    private float HeaderBackdrop =>
+        Cfg.TextOutline ? 0.55f * Math.Clamp(Cfg.OutlineStrength, 0f, 1f) * (1f - Math.Clamp(Cfg.HudOpacity, 0f, 1f)) : 0f;
+
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
     private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
 
@@ -165,23 +172,25 @@ internal sealed class HudWindow : Window, IDisposable
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        var headerH = MathF.Round(lineH + 16f * S);
+        var headerH = MathF.Round(lineH + 14f * S); // même hauteur que la barre d'onglets de BetterChat
 
         // Boutons à droite, de droite à gauche : réglages, masquer, verrou, repli.
-        var button = MathF.Round(lineH + 6f * S);
+        // Mêmes dimensions que BetterChat : boutons de la hauteur d'une ligne plus 8 px, icônes à leur taille native,
+        // et l'icône de droite alignée sur la marge.
+        var button = MathF.Round(lineH + 8f * S);
         var buttonY = MathF.Round((headerH - button) / 2f);
-        var x = width - Pad + 4f * S - button;
+        var x = MathF.Round(width - 10f * S + (button - IconWidth(FontAwesomeIcon.Cog)) / 2f - button);
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, tip: "Réglages"))
+        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, tip: "Réglages", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
             plugin.ToggleSettings();
         x -= button + 2f * S;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, tip: "Masquer le HUD\n/dailytodo pour le réafficher"))
+        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, tip: "Masquer le HUD\n/dailytodo pour le réafficher", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
             plugin.ToggleHud();
         x -= button + 2f * S;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked,
-                       Cfg.HudLocked ? "Déverrouiller la position" : "Verrouiller la position"))
+                       Cfg.HudLocked ? "Déverrouiller la position" : "Verrouiller la position", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
         {
             Cfg.HudLocked = !Cfg.HudLocked;
             plugin.Save();
@@ -189,7 +198,7 @@ internal sealed class HudWindow : Window, IDisposable
         x -= button + 2f * S;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
-                       tip: Cfg.HudCollapsed ? "Déplier" : "Replier"))
+                       tip: Cfg.HudCollapsed ? "Déplier" : "Replier", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
         {
             Cfg.HudCollapsed = !Cfg.HudCollapsed;
             plugin.Save();
@@ -197,10 +206,11 @@ internal sealed class HudWindow : Window, IDisposable
 
         // Titre, coupé avant les boutons. L'espace libre de l'en-tête sert à déplacer le HUD.
         var textY = origin.Y + MathF.Floor((headerH - lineH) / 2f);
-        var iconCenter = new Vector2(origin.X + Pad + lineH * 0.45f, textY + lineH / 2f);
         drawList.PushClipRect(origin, origin + new Vector2(x - 4f * S, headerH), true);
-        Icon(drawList, FontAwesomeIcon.ClipboardCheck, iconCenter, Accent, 0.85f);
-        var titleX = origin.X + Pad + lineH * 0.9f + 8f * S;
+        var titleIconW = IconWidth(FontAwesomeIcon.ClipboardCheck);
+        IconCentered(drawList, FontAwesomeIcon.ClipboardCheck, new Vector2(origin.X + Pad, textY),
+                     new Vector2(origin.X + Pad + titleIconW, textY + lineH), Accent);
+        var titleX = origin.X + Pad + titleIconW + 8f * S;
         Text(drawList, new Vector2(titleX, textY), TextMain, "Objectifs", Outline);
         drawList.PopClipRect();
 
