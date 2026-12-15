@@ -170,17 +170,17 @@ internal sealed class HudWindow : Window, IDisposable
         var done = visible.Count(x => x.Done);
         var total = visible.Count;
 
-        // Boutons à droite, de droite à gauche : masquer, réglages, verrou, repli.
+        // Boutons à droite, de droite à gauche : réglages, masquer, verrou, repli.
         var button = MathF.Round(lineH + 6f * S);
         var buttonY = MathF.Round((headerH - button) / 2f);
         var x = width - Pad + 4f * S - button;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, tip: "Masquer le HUD\n/dailytodo pour le réafficher"))
-            plugin.ToggleHud();
-        x -= button + 2f * S;
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, tip: "Réglages"))
             plugin.ToggleSettings();
+        x -= button + 2f * S;
+        ImGui.SetCursorPos(new Vector2(x, buttonY));
+        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, tip: "Masquer le HUD\n/dailytodo pour le réafficher"))
+            plugin.ToggleHud();
         x -= button + 2f * S;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked,
