@@ -66,7 +66,7 @@ Le plugin lit l’avancement dans les données que le jeu tient déjà à jour. 
 | Missions des servants | Chaque servant : sans mission, mission terminée ou en mission jusqu’à telle heure. L’objectif est atteint quand tous sont en mission. L’infobulle donne les missions terminées sur le nombre de servants (2/2 quand les deux ont fini) et le détail par servant. Les heures de fin sont gardées, donc le statut reste juste loin d’une cloche d’appel ; les données sont relues dès que le jeu les charge (par exemple à une cloche). |
 | Enclave de Doma | Les dons de la semaine face au plafond, après un passage dans l’enclave. |
 
-Tant que la détection est active, ces objectifs portent une petite baguette dans le HUD et ne se cochent pas à la main. Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels. Les objectifs personnels restent toujours manuels, et les réinitialisations fonctionnent même sans détection.
+Tant que la détection est active, ces objectifs ne se cochent pas à la main (leur infobulle indique « Suivi automatique en jeu »). Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels. Les objectifs personnels restent toujours manuels, et les réinitialisations fonctionnent même sans détection.
 
 Aucune action de jeu n’est envoyée. La configuration est sauvegardée localement par Dalamud.
 

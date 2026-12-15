@@ -347,14 +347,12 @@ internal sealed class HudWindow : Window, IDisposable
         var textLocal = MathF.Floor((rowH - lineH) / 2f);
         var axisLocal = textLocal + CapMiddle();
 
-        // Positions dans la fenêtre : aucun chiffre sur la ligne (ils sont dans l'infobulle). À droite, le dessin
-        // de la baguette et celui du + s'arrêtent sur la marge, comme la roue de l'en-tête.
+        // Positions dans la fenêtre : ni chiffre ni icône de suivi sur la ligne (ils sont dans l'infobulle).
+        // À droite, le dessin du + s'arrête sur la marge, comme la roue de l'en-tête.
         var rowLeft = 4f * S;
-        var badgePx = ImGui.GetFontSize() * 0.6f;
-        var plusLocal = MathF.Round(width - Pad - IconInkWidth(FontAwesomeIcon.Plus, badgePx) / 2f - small / 2f);
+        var stepPx = ImGui.GetFontSize() * 0.6f;
+        var plusLocal = MathF.Round(width - Pad - IconInkWidth(FontAwesomeIcon.Plus, stepPx) / 2f - small / 2f);
         var stepsLocal = plusLocal - gap - small; // bouton −, puis le + juste après
-        var badgeCenter = width - Pad - IconInkWidth(FontAwesomeIcon.Magic, badgePx) / 2f;
-        var badgeLocal = badgeCenter - small / 2f; // début de la place prise par la baguette
         var rowRight = automatic ? width - rowLeft : counter ? stepsLocal - gap : width - rowLeft;
 
         // Zone cliquable de la ligne, sans les boutons − et + (ils ne doivent pas se chevaucher).
@@ -407,7 +405,7 @@ internal sealed class HudWindow : Window, IDisposable
         // Titre, raccourci si besoin, barré une fois fait.
         var textX = origin.X + TextColumn;
         var textY = min.Y + textLocal;
-        var maxText = origin.X + (automatic ? badgeLocal - gap : counter ? stepsLocal - gap : width - Pad) - textX;
+        var maxText = origin.X + (counter && !automatic ? stepsLocal - gap : width - Pad) - textX;
         var inkLeft = InkLeft(entry.Title);
         var title = Fit(entry.Title, maxText + inkLeft);
         var textColor = entry.Done ? TextDim with { W = 0.8f } : TextMain;
@@ -423,10 +421,6 @@ internal sealed class HudWindow : Window, IDisposable
         }
         if (rowHovered)
             RowTooltip(entry, automatic);
-
-        // Les objectifs automatiques portent une petite baguette à la place des boutons − et +.
-        if (automatic)
-            DrawIcon(drawList, FontAwesomeIcon.Magic, origin + new Vector2(badgeCenter, axisLocal), Accent with { W = 0.75f }, badgePx);
 
         if (counter && !automatic)
         {
