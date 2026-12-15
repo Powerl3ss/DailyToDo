@@ -49,15 +49,24 @@ Dans l’onglet **Objectifs** des réglages : un nom, un rythme et une quantité
 
 Les compteurs terminés et partiels repartent à zéro à l’échéance, même si tu étais déconnecté. Une tâche cochée reste validée jusque-là. L’horloge du PC doit être à l’heure. [Calendrier des resets](https://ffxiv.watch/).
 
-## Détection expérimentale
+## Détection en jeu
 
-- Mini Cactpot : compte les résultats observés lorsque le plugin fonctionne. Les tickets joués avant son chargement ne sont pas vus.
-- Grande compagnie : ouvre la fenêtre des livraisons. Le plugin estime les remises depuis les lignes indisponibles des métiers identifiés. Les objectifs correspondent aux 11 métiers débloqués.
-- Commandes spéciales : le compteur est lu quand les données du client sont initialisées pour la semaine en cours.
-- Tant que la détection est active, ces quatre objectifs portent une petite baguette dans le HUD et ne se cochent pas à la main. Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels.
-- Les autres activités et tes objectifs personnels sont manuels. Les réinitialisations fonctionnent même si tu désactives la détection.
+Le plugin lit l’avancement dans les données que le jeu tient déjà à jour. Les sources sont celles qu’utilise [DailyDuty](https://github.com/MidoriKami/DailyDuty) de MidoriKami ; le code est propre à DailyToDo.
 
-Aucune action de jeu n’est envoyée. La configuration est sauvegardée localement par Dalamud. La détection doit encore être validée en jeu.
+| Objectif | Ce qui est lu |
+| --- | --- |
+| Missions aléatoires | L’état « terminée aujourd’hui » de chaque mission (gain de niveaux, épopée, expert, défis, front, raids en alliance, raids normaux). |
+| Quêtes des sociétés alliées | Les quêtes restantes sur les 12 du jour. |
+| Contrats de chasse | Les contrats du jour pris auprès des responsables et les monstres déjà abattus. Validé quand tous les contrats pris sont remplis. |
+| Mini Cactpot | Le nombre de tickets restants annoncé par le croupier quand on lui parle, puis chaque ticket ouvert. Parler au croupier remet le compteur d’aplomb, même pour des tickets joués sans le plugin. |
+| Livraisons de grande compagnie | Les lignes déjà livrées, à l’ouverture de la fenêtre des livraisons. |
+| Commandes spéciales | Les commandes utilisées cette semaine, une fois les données du client chargées. |
+| Carnet de Khloe | Le carnet de la semaine rempli (9 vignettes) ou déjà rendu. |
+| Enclave de Doma | Les dons de la semaine face au plafond, après un passage dans l’enclave. |
+
+Tant que la détection est active, ces objectifs portent une petite baguette dans le HUD et ne se cochent pas à la main. Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels. Les objectifs personnels restent toujours manuels, et les réinitialisations fonctionnent même sans détection.
+
+Aucune action de jeu n’est envoyée. La configuration est sauvegardée localement par Dalamud.
 
 ## Développement
 

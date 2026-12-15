@@ -5,7 +5,7 @@
     <Author>Powerl3ss</Author>
     <Name>DailyToDo</Name>
     <Punchline>Tes objectifs du jour et de la semaine dans un HUD déplaçable, personnage par personnage.</Punchline>
-    <Description>/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Mini Cactpot, livraisons et objectifs personnels, avec détection en jeu expérimentale.</Description>
+    <Description>/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Missions aléatoires, sociétés alliées, chasse, Mini Cactpot, livraisons et objectifs personnels, cochés automatiquement par la lecture du jeu.</Description>
     <RepoUrl>https://github.com/Powerl3ss/DailyToDo</RepoUrl>
     <Tags>daily;todo;weekly;livraisons;hud</Tags>
     <Nullable>enable</Nullable>

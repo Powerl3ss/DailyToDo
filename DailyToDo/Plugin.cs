@@ -9,8 +9,6 @@ using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
-using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 
 namespace DailyToDo;
 
@@ -43,6 +41,9 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static ICondition Condition { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
+    [PluginService] internal static IDataManager Data { get; private set; } = null!;
+    [PluginService] internal static IAddonLifecycle AddonLifecycle { get; private set; } = null!;
+    [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
 
     private readonly WindowSystem windows = new("Powerl3ssDailyToDo");
     private readonly HudWindow hud;
@@ -51,7 +52,8 @@ public sealed class Plugin : IDalamudPlugin
     internal Agenda? Current { get; private set; }
     private ulong character;
     private long nextRead;
-    private bool ticketCounted;
+    private long readyAt;
+    private readonly Detector detector;
     private readonly bool hasCommand;
     private readonly bool hasAlias;
 
@@ -66,6 +68,7 @@ public sealed class Plugin : IDalamudPlugin
             Save();
         }
 
+        detector = new Detector();
         hud = new HudWindow(this);
         settings = new SettingsWindow(this);
         windows.AddWindow(hud);
@@ -126,8 +129,8 @@ public sealed class Plugin : IDalamudPlugin
         if (id != character)
         {
             character = id;
-            ticketCounted = false;
             Current = null;
+            detector.Clear();
             settings.Clear();
             hud.Clear();
             if (id == 0) return;
@@ -138,14 +141,16 @@ public sealed class Plugin : IDalamudPlugin
             }
             Current = agenda;
             nextRead = 0;
+            // Juste après la connexion, certaines données du jeu ne sont pas encore arrivées : on les laisse s'installer.
+            readyAt = Environment.TickCount64 + 5000;
         }
         if (Current == null || Environment.TickCount64 < nextRead) return;
         nextRead = Environment.TickCount64 + 200;
         var now = DateTimeOffset.UtcNow;
         dirty |= Current.Refresh(now);
-        if (Current.Auto)
+        if (Current.Auto && Environment.TickCount64 >= readyAt)
         {
-            try { dirty |= Observe(Current, now); }
+            try { dirty |= detector.Read(Current, now); }
             catch (Exception ex)
             {
                 Log.Error(ex, "Lecture des activités interrompue.");
@@ -154,42 +159,6 @@ public sealed class Plugin : IDalamudPlugin
             }
         }
         if (dirty) Save();
-    }
-
-    private unsafe bool Observe(Agenda agenda, DateTimeOffset now)
-    {
-        Entry? Find(string id) => agenda.Items.FirstOrDefault(x => x.Id == id);
-        var changed = false;
-        var lottery = AgentLotteryDaily.Instance();
-        if (lottery == null || !lottery->IsAgentActive() || lottery->Status < 3)
-            ticketCounted = false;
-        else if (!ticketCounted && lottery->Status is 3 or 4 && Find("mini") is { } mini)
-        {
-            ticketCounted = true;
-            changed |= mini.Set(mini.Count + 1);
-        }
-
-        var gc = AgentGrandCompanySupply.Instance();
-        if (gc != null && gc->IsAgentActive() && gc->ItemArray != null && gc->NumItems >= 11)
-        {
-            var craft = 0;
-            var gather = 0;
-            for (var i = 0; i < 11; i++)
-            {
-                ref var item = ref gc->ItemArray[i];
-                if (item.ClassJobId != i + 8 || item.ItemId == 0 || item.IsTurnInAvailable) continue;
-                if (i < 8) craft++; else gather++;
-            }
-            if (Find("craft") is { } c) changed |= c.Observe(craft);
-            if (Find("gather") is { } g) changed |= g.Observe(gather);
-        }
-
-        var manager = SatisfactionSupplyManager.Instance();
-        if (manager != null && manager->CurrentNpcInitDone &&
-            manager->GetResetDateTime() == Clock.Next(Cycle.Weekly, now).UtcDateTime &&
-            Find("special") is { } special)
-            changed |= special.Observe(manager->GetUsedAllowances());
-        return changed;
     }
 
     /// <summary>Écran de chargement ou cinématique : le HUD s'efface comme le reste de l'interface du jeu.</summary>

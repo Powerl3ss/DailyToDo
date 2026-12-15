@@ -51,6 +51,16 @@ public sealed class Entry
         return true;
     }
 
+    // Valeur lue dans le jeu et qui fait foi : elle remplace le compteur, même à la baisse.
+    public bool Sync(int value)
+    {
+        value = Math.Clamp(value, 0, Goal);
+        var changed = Observed != value || Count != value;
+        Observed = value;
+        Count = value;
+        return changed;
+    }
+
     // Une lecture identique ne doit pas annuler une correction manuelle.
     public bool Observe(int value)
     {
@@ -68,7 +78,11 @@ public sealed class Agenda
     public bool Auto { get; set; } = true;
 
     // Objectifs tenus par la détection en jeu : tant qu'elle est active, le joueur ne les coche pas lui-même.
-    public static readonly string[] Detected = { "mini", "craft", "gather", "special" };
+    public static readonly string[] Detected =
+    {
+        "mini", "level", "expert", "front", "society", "hunt", "craft", "gather", "special",
+        "tails", "alliance", "trial", "normal", "story", "doma",
+    };
 
     public bool IsAutomatic(Entry entry) => Auto && Array.IndexOf(Detected, entry.Id) >= 0;
 

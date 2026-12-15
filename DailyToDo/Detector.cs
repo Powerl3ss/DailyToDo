@@ -1,0 +1,193 @@
+using System;
+using System.Linq;
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
+using Dalamud.Hooking;
+using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Event;
+using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+using Lumina.Excel;
+using Lumina.Excel.Sheets;
+
+namespace DailyToDo;
+
+/// <summary>
+/// Lit l'avancement directement dans le jeu. Les sources de données sont celles qu'utilise DailyDuty
+/// (MidoriKami) ; le code est propre à DailyToDo. Aucune action n'est envoyée au jeu.
+/// </summary>
+internal sealed unsafe class Detector : IDisposable
+{
+    private const uint CactpotBroker = 1010445; // croupier du Mini Cactpot, au Gold Saucer
+    private const int CactpotTickets = 3;
+    private const int SocietyAllowances = 12;
+
+    // Identifiants de la feuille ContentRoulette.
+    private static readonly (string Id, byte Roulette)[] Roulettes =
+    {
+        ("level", 1), ("story", 3), ("expert", 5), ("trial", 6), ("front", 7), ("alliance", 15), ("normal", 17),
+    };
+
+    // Contrats de chasse quotidiens (type 1 de MobHuntOrderType), dans l'ordre interne du jeu.
+    private static readonly byte[] DailyHuntMarks = { 0, 1, 2, 3, 6, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 20 };
+
+    private readonly Hook<EventFramework.Delegates.ProcessEventPlay>? eventHook;
+    private readonly ExcelSheet<MobHuntOrderType> huntTypes;
+    private readonly SubrowExcelSheet<MobHuntOrder> huntOrders;
+
+    private int ticketsOpened;          // fenêtres de Mini Cactpot ouvertes depuis la dernière lecture
+    private int cactpotRemaining = -1;  // tickets restants annoncés par le croupier, -1 si rien de neuf
+
+    public Detector()
+    {
+        huntTypes = Plugin.Data.GetExcelSheet<MobHuntOrderType>();
+        huntOrders = Plugin.Data.GetSubrowExcelSheet<MobHuntOrder>();
+        Plugin.AddonLifecycle.RegisterListener(AddonEvent.PreSetup, "LotteryDaily", OnTicket);
+        try
+        {
+            eventHook = Plugin.Interop.HookFromAddress<EventFramework.Delegates.ProcessEventPlay>(
+                EventFramework.MemberFunctionPointers.ProcessEventPlay, OnEventPlay);
+            eventHook.Enable();
+        }
+        catch (Exception ex)
+        {
+            // Sans ce crochet, seuls les tickets ouverts sont comptés.
+            Plugin.Log.Warning(ex, "Écoute du croupier du Mini Cactpot indisponible.");
+        }
+    }
+
+    public void Dispose()
+    {
+        Plugin.AddonLifecycle.UnregisterListener(AddonEvent.PreSetup, "LotteryDaily", OnTicket);
+        eventHook?.Dispose();
+    }
+
+    /// <summary>Oublie ce qui a été vu pour le personnage précédent.</summary>
+    public void Clear()
+    {
+        ticketsOpened = 0;
+        cactpotRemaining = -1;
+    }
+
+    private void OnTicket(AddonEvent type, AddonArgs args) => ticketsOpened++;
+
+    private void OnEventPlay(EventFramework* framework, GameObject* gameObject, EventId eventId, short scene,
+                             ulong sceneFlags, uint* sceneData, byte sceneDataCount)
+    {
+        eventHook!.Original(framework, gameObject, eventId, scene, sceneFlags, sceneData, sceneDataCount);
+        try
+        {
+            // En parlant au croupier, la scène porte le nombre de tickets restants. Sans cette donnée, il n'en reste plus.
+            if (gameObject != null && gameObject->BaseId == CactpotBroker)
+                cactpotRemaining = sceneDataCount == 5 && sceneData != null ? (int)sceneData[4] : 0;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "Lecture du croupier du Mini Cactpot impossible.");
+        }
+    }
+
+    public bool Read(Agenda agenda, DateTimeOffset now)
+    {
+        Entry? Find(string id) => agenda.Items.FirstOrDefault(x => x.Id == id);
+        var changed = false;
+
+        if (Find("mini") is { } mini)
+        {
+            if (cactpotRemaining >= 0)
+            {
+                changed |= mini.Sync(CactpotTickets - Math.Min(cactpotRemaining, CactpotTickets));
+                cactpotRemaining = -1;
+            }
+            if (ticketsOpened > 0)
+            {
+                changed |= mini.Sync(mini.Count + ticketsOpened);
+                ticketsOpened = 0;
+            }
+        }
+
+        var content = InstanceContent.Instance();
+        if (content != null)
+            foreach (var (id, roulette) in Roulettes)
+                if (Find(id) is { } entry)
+                    changed |= entry.Sync(content->IsRouletteComplete(roulette) ? entry.Goal : 0);
+
+        var quests = QuestManager.Instance();
+        if (quests != null && Find("society") is { } society)
+        {
+            var left = quests->GetBeastTribeAllowance();
+            if (left <= SocietyAllowances)
+                changed |= society.Sync(SocietyAllowances - (int)left);
+        }
+
+        var hunt = MobHunt.Instance();
+        if (hunt != null && Find("hunt") is { } bills)
+        {
+            var taken = 0;
+            var finished = 0;
+            foreach (var mark in DailyHuntMarks)
+            {
+                // Le contrat du jour est celui qui est proposé aujourd'hui et qui a été pris.
+                var obtained = hunt->GetObtainedHuntOrderRowId(mark);
+                if (obtained <= 0 || obtained != hunt->GetAvailableHuntOrderRowId(mark)) continue;
+                taken++;
+                if (HuntComplete(hunt, mark)) finished++;
+            }
+            if (taken > 0)
+                changed |= bills.Sync(finished == taken ? bills.Goal : 0);
+        }
+
+        var gc = AgentGrandCompanySupply.Instance();
+        if (gc != null && gc->IsAgentActive() && gc->ItemArray != null && gc->NumItems >= 11)
+        {
+            var craft = 0;
+            var gather = 0;
+            for (var i = 0; i < 11; i++)
+            {
+                ref var item = ref gc->ItemArray[i];
+                if (item.ClassJobId != i + 8 || item.ItemId == 0 || item.IsTurnInAvailable) continue;
+                if (i < 8) craft++; else gather++;
+            }
+            if (Find("craft") is { } c) changed |= c.Sync(craft);
+            if (Find("gather") is { } g) changed |= g.Sync(gather);
+        }
+
+        var supply = SatisfactionSupplyManager.Instance();
+        if (supply != null && supply->CurrentNpcInitDone &&
+            supply->GetResetDateTime() == Clock.Next(Cycle.Weekly, now).UtcDateTime &&
+            Find("special") is { } special)
+            changed |= special.Sync(supply->GetUsedAllowances());
+
+        var player = PlayerState.Instance();
+        if (player != null && Find("tails") is { } tails)
+        {
+            // Un carnet pris cette semaine expire dans plus de 7 jours. Rendu, il n'est plus en poche.
+            var expire = player->GetWeeklyBingoExpireUnixTimestamp();
+            var thisWeek = expire > 0 && now.ToUnixTimeSeconds() <= expire - 7L * 24 * 3600;
+            if (thisWeek && (!player->HasWeeklyBingoJournal || player->WeeklyBingoNumPlacedStickers >= 9))
+                changed |= tails.Observe(tails.Goal);
+        }
+
+        var doma = DomanEnclaveManager.Instance();
+        if (doma != null && doma->State.Allowance > 0 && Find("doma") is { } enclave)
+            changed |= enclave.Sync(doma->State.Donated >= doma->State.Allowance ? enclave.Goal : 0);
+
+        return changed;
+    }
+
+    private bool HuntComplete(MobHunt* hunt, byte mark)
+    {
+        var type = huntTypes.GetRowOrDefault(mark);
+        if (type == null) return false;
+        var row = type.Value.OrderStart.RowId + hunt->ObtainedMarkId[mark] - 1u;
+        for (ushort target = 0; target < 5; target++)
+        {
+            MobHuntOrder order;
+            try { order = huntOrders.GetSubrow(row, target); }
+            catch (ArgumentOutOfRangeException) { break; }
+            if (hunt->CurrentKills[mark][target] < order.NeededKills) return false;
+        }
+        return true;
+    }
+}
