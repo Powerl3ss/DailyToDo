@@ -343,7 +343,7 @@ internal sealed class HudWindow : Window, IDisposable
         var small = MathF.Round(lineH + 2f * S);
         var gap = 4f * S;
 
-        // Axe de la ligne : le centre visuel du nom. Anneau, baguette et boutons − et + se centrent dessus.
+        // Axe de la ligne : le centre visuel du nom. L'anneau et les boutons − et + se centrent dessus.
         var textLocal = MathF.Floor((rowH - lineH) / 2f);
         var axisLocal = textLocal + CapMiddle();
 
