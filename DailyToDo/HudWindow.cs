@@ -166,9 +166,6 @@ internal sealed class HudWindow : Window, IDisposable
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
         var headerH = MathF.Round(lineH + 16f * S);
-        var visible = agenda.Items.Where(x => !x.Hidden).ToList();
-        var done = visible.Count(x => x.Done);
-        var total = visible.Count;
 
         // Boutons à droite, de droite à gauche : réglages, masquer, verrou, repli.
         var button = MathF.Round(lineH + 6f * S);
@@ -198,16 +195,13 @@ internal sealed class HudWindow : Window, IDisposable
             plugin.Save();
         }
 
-        // Titre et compteur, coupés avant les boutons. L'espace libre de l'en-tête sert à déplacer le HUD.
+        // Titre, coupé avant les boutons. L'espace libre de l'en-tête sert à déplacer le HUD.
         var textY = origin.Y + MathF.Floor((headerH - lineH) / 2f);
         var iconCenter = new Vector2(origin.X + Pad + lineH * 0.45f, textY + lineH / 2f);
         drawList.PushClipRect(origin, origin + new Vector2(x - 4f * S, headerH), true);
         Icon(drawList, FontAwesomeIcon.ClipboardCheck, iconCenter, Accent, 0.85f);
         var titleX = origin.X + Pad + lineH * 0.9f + 8f * S;
         Text(drawList, new Vector2(titleX, textY), TextMain, "Objectifs", Outline);
-        var countX = titleX + ImGui.CalcTextSize("Objectifs").X + 8f * S;
-        var complete = total > 0 && done == total;
-        Text(drawList, new Vector2(countX, textY), complete ? Success : TextDim, $"{done}/{total}", Outline);
         drawList.PopClipRect();
 
         // Trait sur toute la largeur entre l'en-tête et la liste, comme sous les onglets de BetterChat.
