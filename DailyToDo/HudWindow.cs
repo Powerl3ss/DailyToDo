@@ -210,6 +210,12 @@ internal sealed class HudWindow : Window, IDisposable
         Text(drawList, new Vector2(countX, textY), complete ? Success : TextDim, $"{done}/{total}", Outline);
         drawList.PopClipRect();
 
+        // Trait sur toute la largeur entre l'en-tête et la liste, comme sous les onglets de BetterChat.
+        // Même teinte que le contour du HUD pour rester visible sans fond.
+        if (!Cfg.HudCollapsed)
+            drawList.AddRectFilled(origin + new Vector2(0f, headerH - 1f), origin + new Vector2(width, headerH),
+                                   Col(new Vector4(1f, 1f, 1f, 0.12f)));
+
         return headerH + (Cfg.HudCollapsed ? 0f : 4f * S);
     }
 
