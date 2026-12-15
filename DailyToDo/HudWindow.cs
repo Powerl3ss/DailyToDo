@@ -310,26 +310,22 @@ internal sealed class HudWindow : Window, IDisposable
         }
 
         var visible = agenda.Items.Where(x => !x.Hidden).ToList();
-        if (visible.Count == 0 || !any)
+        if (visible.Count == 0)
         {
             y += 6f * S;
             ImGui.SetCursorPos(new Vector2(0f, y));
-            var message = visible.Count > 0 ? "Tout est fait. Bonne aventure !" : "Aucun objectif affiché.";
-            var pos = ImGui.GetCursorScreenPos() + new Vector2(Pad - InkLeft(message), 0f);
-            Text(drawList, pos, visible.Count > 0 ? Success : TextDim, message, outline);
+            const string empty = "Aucun objectif affiché.";
+            Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Pad - InkLeft(empty), 0f), TextDim, empty, outline);
             y += lineH + 6f * S;
             ImGui.SetCursorPos(new Vector2(Pad, y));
-            if (visible.Count == 0 && Button("##gerer", "Gérer les objectifs", Accent))
+            if (Button("##gerer", "Gérer les objectifs", Accent))
                 plugin.OpenSettings(true);
-            if (visible.Count == 0) y += ImGui.GetFrameHeight();
+            y += ImGui.GetFrameHeight();
         }
-        else if (visible.All(x => x.Done))
+        else if (!any)
         {
-            y += 4f * S;
-            ImGui.SetCursorPos(new Vector2(0f, y));
-            const string allDone = "Tout est fait. Bonne aventure !";
-            Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Pad - InkLeft(allDone), 0f), Success, allDone, outline);
-            y += lineH;
+            // Tout est fait et les tâches terminées sont masquées : aucun message, le HUD se réduit à son en-tête.
+            return y - 4f * S;
         }
 
         return y + 10f * S;
