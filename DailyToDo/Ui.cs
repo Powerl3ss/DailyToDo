@@ -123,10 +123,13 @@ internal static class Ui
         var trackMax = trackMin + new Vector2(size.X, trackH);
         var off = hovered ? new Vector4(0.29f, 0.30f, 0.36f, 1f) : new Vector4(0.23f, 0.24f, 0.29f, 1f);
         var drawList = ImGui.GetWindowDrawList();
-        drawList.AddRectFilled(trackMin, trackMax, Col(Vector4.Lerp(off, accent with { W = 1f }, t)), trackH / 2f);
+        var on = accent with { W = 1f };
+        drawList.AddRectFilled(trackMin, trackMax, Col(Vector4.Lerp(off, on, t)), trackH / 2f);
         var radius = trackH / 2f - 2.5f * S;
         var knobX = trackMin.X + trackH / 2f + (size.X - trackH) * t;
-        drawList.AddCircleFilled(new Vector2(knobX, (trackMin.Y + trackMax.Y) / 2f), radius, Col(Vector4.One), 24);
+        // Comme dans BetterChat : allumé, le rond prend une teinte qui tranche sur la piste (sombre sur une piste claire).
+        var knob = Vector4.Lerp(Vector4.One, Ink(on), t);
+        drawList.AddCircleFilled(new Vector2(knobX, (trackMin.Y + trackMax.Y) / 2f), radius, Col(knob), 24);
         return clicked;
     }
 
