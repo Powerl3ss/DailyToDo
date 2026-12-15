@@ -204,10 +204,10 @@ internal sealed class SettingsWindow : Window, IDisposable
         }
 
         using (ImRaii.Disabled(first))
-            if (IconButton("##monter", FontAwesomeIcon.ChevronUp, button, Accent, tip: first ? null : "Monter") && a.Move(x, -1)) plugin.Save();
+            if (IconButton("##monter", FontAwesomeIcon.ChevronUp, button, Accent, tip: first ? null : "Monter", shift: Bias) && a.Move(x, -1)) plugin.Save();
         ImGui.SameLine(0f, 4f * S);
         using (ImRaii.Disabled(last))
-            if (IconButton("##descendre", FontAwesomeIcon.ChevronDown, button, Accent, tip: last ? null : "Descendre") && a.Move(x, 1)) plugin.Save();
+            if (IconButton("##descendre", FontAwesomeIcon.ChevronDown, button, Accent, tip: last ? null : "Descendre", shift: Bias) && a.Move(x, 1)) plugin.Save();
         ImGui.SameLine(0f, 8f * S);
 
         if (a.IsAutomatic(x))
@@ -233,7 +233,7 @@ internal sealed class SettingsWindow : Window, IDisposable
         if (!x.BuiltIn)
         {
             ImGui.SameLine(0f, 4f * S);
-            if (IconButton("##supprimer", FontAwesomeIcon.TrashAlt, button, Danger, tip: "Supprimer l'objectif")) deleting = x.Id;
+            if (IconButton("##supprimer", FontAwesomeIcon.TrashAlt, button, Danger, tip: "Supprimer l'objectif", shift: Bias)) deleting = x.Id;
         }
     }
 
@@ -248,9 +248,15 @@ internal sealed class SettingsWindow : Window, IDisposable
         drawList.AddRectFilled(min, max, Col(InputBg with { W = 0.45f }), ImGui.GetStyle().FrameRounding);
         var padding = ImGui.GetStyle().FramePadding;
         var label = x.Id == Agenda.RetainersId ? "selon servants" : x.Goal.ToString();
-        drawList.AddText(new Vector2(MathF.Round(min.X + padding.X), MathF.Round(min.Y + (height - ImGui.GetTextLineHeight()) / 2f)),
-                         Col(TextDim), Fit(label, width - padding.X * 2f - height * 0.7f));
-        Icon(drawList, FontAwesomeIcon.Lock, new Vector2(max.X - height / 2f, (min.Y + max.Y) / 2f), TextDim with { W = 0.7f }, 0.6f);
+        // Texte placé comme dans les champs voisins (marge du cadre), cadenas centré sur le centre visuel de ce texte
+        // et dessin du cadenas arrêté sur la marge droite du cadre.
+        var textTop = min.Y + padding.Y;
+        var lockPx = ImGui.GetFontSize() * 0.6f;
+        var lockW = IconInkWidth(FontAwesomeIcon.Lock, lockPx);
+        drawList.AddText(new Vector2(MathF.Round(min.X + padding.X), MathF.Round(textTop)),
+                         Col(TextDim), Fit(label, width - padding.X * 3f - lockW));
+        DrawIcon(drawList, FontAwesomeIcon.Lock, new Vector2(max.X - padding.X - lockW / 2f, textTop + CapMiddle()),
+                 TextDim with { W = 0.7f }, lockPx);
         if (ImGui.IsItemHovered())
             Tip.Show(x.Id == Agenda.RetainersId
                 ? "Quantité verrouillée\nFixée par la détection en jeu : le nombre de servants."

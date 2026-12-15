@@ -441,10 +441,14 @@ internal sealed class SettingsDial : IDisposable
             float header = 52f * s;
             var line = origin + new Vector2(16f * s, header);
             list.AddLine(line, line + new Vector2(actual.X - 32f * s, 0), White(.13f), s);
-            Glyph(entries[current].Icon, origin + new Vector2(27, 26) * s, 18f * s, tint);
+            // L'icône, le titre et la croix partagent un axe : le centre visuel des majuscules du titre.
+            float textTop = MathF.Round((header - ImGui.GetTextLineHeight()) * .5f);
+            var caps = Bounds("E");
+            float axis = MathF.Round(textTop + (caps.Y + caps.W) * .5f);
+            Glyph(entries[current].Icon, origin + new Vector2(27f * s, axis), 18f * s, tint);
             var text = name + "   /   " + entries[current].Label;
-            list.AddText(origin + new Vector2(48f * s, (header - ImGui.GetTextLineHeight()) * .5f), White(.96f), text);
-            ImGui.SetCursorPos(new Vector2(actual.X - 44f * s, 10f * s));
+            list.AddText(origin + new Vector2(MathF.Round(48f * s), textTop), White(.96f), text);
+            ImGui.SetCursorPos(new Vector2(actual.X - 44f * s, axis - 16f * s));
             if (ImGui.InvisibleButton("##back", new Vector2(32f * s)))
             {
                 opened = false;
@@ -453,7 +457,7 @@ internal sealed class SettingsDial : IDisposable
             }
             bool back = ImGui.IsItemHovered();
             if (back) DailyToDo.Tip.Show("Revenir à la roue");
-            Glyph(FontAwesomeIcon.Times, origin + new Vector2(actual.X - 28f * s, 26f * s), 16f * s,
+            Glyph(FontAwesomeIcon.Times, origin + new Vector2(actual.X - 28f * s, axis), 16f * s,
                   back ? Vector4.One : tint);
             ImGui.SetCursorPos(new Vector2(0, header + 6f * s));
             using var child = ImRaii.Child("##page", new Vector2(actual.X, Math.Max(1f, actual.Y - header - 12f * s)), false);

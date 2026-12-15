@@ -41,53 +41,101 @@ internal static class Ui
         return value;
     }
 
-    /// <summary>Une icône centrée sur un point, à une taille proportionnelle au texte courant.</summary>
-    internal static void Icon(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 center, Vector4 color, float scale = 0.8f)
+    // ------------------------------------------------------------ Mesures du dessin réel
+    // Les cases des caractères gardent de la place pour les accents en haut et les jambages en bas : centrer une case
+    // ne centre pas le dessin. Tout ce qui accompagne un texte s'aligne donc sur le dessin, mesuré dans la police.
+
+    /// <summary>Milieu du dessin des majuscules depuis le haut de la ligne : le centre visuel du texte.</summary>
+    internal static unsafe float CapMiddle()
     {
-        var px = ImGui.GetFontSize() * scale;
-        using (ImRaii.PushFont(UiBuilder.IconFont))
-        {
-            var glyph = icon.ToIconString();
-            var size = ImGui.CalcTextSize(glyph) * (px / MathF.Max(ImGui.GetFontSize(), 1f));
-            var pos = new Vector2(MathF.Round(center.X - size.X / 2f), MathF.Round(center.Y - size.Y / 2f));
-            drawList.AddText(ImGui.GetFont(), px, pos, Col(color), glyph);
-        }
+        var font = ImGui.GetFont();
+        var glyph = font.FindGlyph('E');
+        if (glyph == null || font.FontSize <= 0f)
+            return ImGui.GetTextLineHeight() / 2f;
+        return (glyph->Y0 + glyph->Y1) * (ImGui.GetFontSize() / font.FontSize) / 2f;
+    }
+
+    /// <summary>Milieu du dessin des minuscules sans jambage depuis le haut de la ligne : la hauteur d'un trait barrant.</summary>
+    internal static unsafe float LowerMiddle()
+    {
+        var font = ImGui.GetFont();
+        var glyph = font.FindGlyph('x');
+        if (glyph == null || font.FontSize <= 0f)
+            return ImGui.GetTextLineHeight() * 0.6f;
+        return (glyph->Y0 + glyph->Y1) * (ImGui.GetFontSize() / font.FontSize) / 2f;
     }
 
     /// <summary>
-    /// Icône à la taille native de la police des icônes, comme dans BetterChat, centrée sur son dessin réel
-    /// (et non sur sa case) et calée sur un pixel entier pour rester nette.
+    /// Écart entre le centre visuel d'un texte et le milieu de sa case. Un texte posé dans un cadre par ImGui
+    /// a son centre visuel au milieu du cadre plus cet écart : les icônes voisines s'y placent aussi.
     /// </summary>
-    internal static unsafe void IconCentered(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 min, Vector2 max, Vector4 color)
+    internal static float Bias => CapMiddle() - ImGui.GetTextLineHeight() / 2f;
+
+    /// <summary>Marge du premier caractère avant son dessin : la retirer aligne le dessin du texte sur une colonne.</summary>
+    internal static unsafe float InkLeft(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return 0f;
+        var font = ImGui.GetFont();
+        var glyph = font.FindGlyph(text[0]);
+        if (glyph == null || font.FontSize <= 0f) return 0f;
+        return glyph->X0 * (ImGui.GetFontSize() / font.FontSize);
+    }
+
+    /// <summary>
+    /// Dessin réel d'une icône écrite à la taille <paramref name="px"/> (0 : taille native de la police des icônes),
+    /// depuis la position d'écriture.
+    /// </summary>
+    internal static unsafe (Vector2 Min, Vector2 Max) IconInk(FontAwesomeIcon icon, float px = 0f)
     {
         using (ImRaii.PushFont(UiBuilder.IconFont))
         {
-            var glyphText = icon.ToIconString();
+            var size = px > 0f ? px : ImGui.GetFontSize();
             var font = ImGui.GetFont();
             var glyph = font.FindGlyph((char)icon);
-            var middle = glyph != null && font.FontSize > 0f
-                ? new Vector2(glyph->X0 + glyph->X1, glyph->Y0 + glyph->Y1) * (ImGui.GetFontSize() / font.FontSize) / 2f
-                : ImGui.CalcTextSize(glyphText) / 2f;
-            var pos = (min + max) / 2f - middle;
-            drawList.AddText(new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y)), Col(color), glyphText);
+            if (glyph == null || font.FontSize <= 0f)
+                return (Vector2.Zero, ImGui.CalcTextSize(icon.ToIconString()) * (size / MathF.Max(ImGui.GetFontSize(), 1f)));
+            var scale = size / font.FontSize;
+            return (new Vector2(glyph->X0, glyph->Y0) * scale, new Vector2(glyph->X1, glyph->Y1) * scale);
         }
     }
 
-    /// <summary>Largeur de l'icône à sa taille native.</summary>
-    internal static float IconWidth(FontAwesomeIcon icon)
+    /// <summary>Largeur du dessin réel d'une icône.</summary>
+    internal static float IconInkWidth(FontAwesomeIcon icon, float px = 0f)
     {
-        using (ImRaii.PushFont(UiBuilder.IconFont))
-            return ImGui.CalcTextSize(icon.ToIconString()).X;
+        var (min, max) = IconInk(icon, px);
+        return max.X - min.X;
     }
+
+    /// <summary>Icône dont le dessin réel est centré sur un point, calée sur un pixel entier pour rester nette.</summary>
+    internal static void DrawIcon(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 center, Vector4 color, float px = 0f)
+    {
+        var (inkMin, inkMax) = IconInk(icon, px);
+        var pos = center - (inkMin + inkMax) / 2f;
+        using (ImRaii.PushFont(UiBuilder.IconFont))
+        {
+            var size = px > 0f ? px : ImGui.GetFontSize();
+            drawList.AddText(ImGui.GetFont(), size, new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y)), Col(color), icon.ToIconString());
+        }
+    }
+
+    /// <summary>Une icône centrée sur un point, à une taille proportionnelle au texte courant.</summary>
+    internal static void Icon(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 center, Vector4 color, float scale = 0.8f) =>
+        DrawIcon(drawList, icon, center, color, ImGui.GetFontSize() * scale);
+
+    /// <summary>Icône à la taille native, comme dans BetterChat, dessin centré dans le rectangle.</summary>
+    internal static void IconCentered(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 min, Vector2 max, Vector4 color) =>
+        DrawIcon(drawList, icon, (min + max) / 2f, color);
 
     /// <summary>
     /// Bouton icône identique à ceux de BetterChat : icône à taille native, fond arrondi au survol, teinté quand il est actif.
     /// <paramref name="backdrop"/> pose un léger fond sombre derrière l'icône pour la détacher du décor.
     /// </summary>
     internal static bool IconButton(string id, FontAwesomeIcon icon, float size, Vector4 accent, bool active = false,
-                                    string? tip = null, float backdrop = 0f, bool brightIdle = false)
+                                    string? tip = null, float backdrop = 0f, bool brightIdle = false, float shift = 0f)
     {
-        var min = ImGui.GetCursorScreenPos();
+        var itemMin = ImGui.GetCursorScreenPos();
+        // Le fond et l'icône suivent le décalage demandé (centre visuel du texte voisin) ; la zone cliquable reste en place.
+        var min = itemMin + new Vector2(0f, MathF.Round(shift));
         var max = min + new Vector2(size, size);
         var clicked = ImGui.InvisibleButton(id, new Vector2(size, size));
         var hovered = ImGui.IsItemHovered();
@@ -152,7 +200,8 @@ internal static class Ui
         if (clicked) value = !value;
         var hovered = ImGui.IsItemHovered();
         var t = Animate(key, value ? 1f : 0f, 20f);
-        var trackMin = new Vector2(min.X, min.Y + (h - trackH) / 2f);
+        // Centré sur le centre visuel du libellé posé à côté par ImGui, pas sur le milieu de la case.
+        var trackMin = new Vector2(min.X, MathF.Round(min.Y + (h - trackH) / 2f + Bias));
         var trackMax = trackMin + new Vector2(size.X, trackH);
         var off = hovered ? new Vector4(0.29f, 0.30f, 0.36f, 1f) : new Vector4(0.23f, 0.24f, 0.29f, 1f);
         var drawList = ImGui.GetWindowDrawList();
