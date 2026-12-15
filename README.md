@@ -28,7 +28,7 @@ Depuis la 0.1.1, l’identifiant `Powerl3ssDailyToDo` sépare la configuration d
 
 - **Déplacer** : attrape l’en-tête (ou n’importe quel espace vide) et dépose le HUD où tu veux. La poignée en bas à droite règle la largeur, la hauteur suit le contenu.
 - **Punaise** : verrouille la position et la largeur. Une fois verrouillé, le HUD peut aussi laisser passer les clics (option dans les réglages).
-- **Chevron** : replie le HUD sur son en-tête et sa barre de progression.
+- **Chevron** : replie le HUD sur son en-tête, qui garde le compteur d’objectifs faits.
 - **Roue** : ouvre les réglages. **Œil barré** : masque le HUD.
 - **Clic sur une ligne** : valide l’objectif (sauf ceux suivis par la détection en jeu). Sur un compteur, chaque clic ajoute une unité, puis remet à zéro une fois plein. Les boutons **−** et **+** apparaissent au survol pour corriger.
 - **Clic droit sur une ligne** : valider, remettre à zéro, masquer l’objectif.

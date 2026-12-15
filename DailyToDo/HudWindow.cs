@@ -210,17 +210,7 @@ internal sealed class HudWindow : Window, IDisposable
         Text(drawList, new Vector2(countX, textY), complete ? Success : TextDim, $"{done}/{total}", Outline);
         drawList.PopClipRect();
 
-        // Barre de progression fine sous l'en-tête.
-        var ratio = Animate(ImGui.GetID("##progression"), total == 0 ? 0f : (float)done / total, 10f);
-        var barH = MathF.Max(2f, MathF.Round(3f * S));
-        var barMin = origin + new Vector2(Pad, headerH - barH);
-        var barMax = origin + new Vector2(width - Pad, headerH);
-        drawList.AddRectFilled(barMin, barMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), barH / 2f);
-        if (ratio > 0.001f)
-            drawList.AddRectFilled(barMin, new Vector2(barMin.X + (barMax.X - barMin.X) * ratio, barMax.Y),
-                                   Col(complete ? Success : Accent), barH / 2f);
-
-        return headerH + (Cfg.HudCollapsed ? 6f * S : 4f * S);
+        return headerH + (Cfg.HudCollapsed ? 0f : 4f * S);
     }
 
     private float DrawBody(Agenda agenda, DateTimeOffset now, float y)
@@ -235,7 +225,7 @@ internal sealed class HudWindow : Window, IDisposable
         var any = false;
         var time = ImGui.GetTime();
 
-        // Sans catégories, un léger espace sépare la liste de la barre de progression.
+        // Sans catégories, un léger espace sépare la liste de l'en-tête.
         if (!Cfg.ShowCategories) y += 4f * S;
 
         foreach (var cycle in Enum.GetValues<Cycle>())
