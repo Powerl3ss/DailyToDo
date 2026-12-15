@@ -29,6 +29,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool HudBorder { get; set; } = true;
     public bool HideInCombat { get; set; }
     public bool HideInDuty { get; set; }
+    public bool ShowCategories { get; set; } = true;
     public bool ShowCountdowns { get; set; } = true;
     public Vector4 AccentColor { get; set; } = new(0.30f, 0.65f, 1.00f, 1.00f);
 }

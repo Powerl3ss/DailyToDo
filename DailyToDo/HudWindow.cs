@@ -235,6 +235,9 @@ internal sealed class HudWindow : Window, IDisposable
         var any = false;
         var time = ImGui.GetTime();
 
+        // Sans catégories, un léger espace sépare la liste de la barre de progression.
+        if (!Cfg.ShowCategories) y += 4f * S;
+
         foreach (var cycle in Enum.GetValues<Cycle>())
         {
             var rows = agenda.Items.Where(x => x.Cycle == cycle && !x.Hidden && !(agenda.HideDone && x.Done)).ToArray();
@@ -247,22 +250,25 @@ internal sealed class HudWindow : Window, IDisposable
                 continue;
             }
 
-            // Titre du rythme et temps restant avant le renouvellement.
-            y += 6f * S;
-            ImGui.SetCursorPos(new Vector2(0f, y));
-            var labelPos = ImGui.GetCursorScreenPos() + new Vector2(Pad, 0f);
-            Text(drawList, labelPos, Accent with { W = 0.85f }, Labels[(int)cycle].ToUpperInvariant(), outline);
-            if (cycle != Cycle.Once && Cfg.ShowCountdowns)
+            // Titre du rythme et temps restant avant le renouvellement, sauf si les catégories sont masquées.
+            if (Cfg.ShowCategories)
             {
-                var next = Clock.Next(cycle, now);
-                var left = Remaining(next - now);
-                var leftW = ImGui.CalcTextSize(left).X;
-                var leftPos = new Vector2(labelPos.X + width - Pad * 2f - leftW, labelPos.Y);
-                Text(drawList, leftPos, TextDim, left, outline);
-                if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(leftPos, leftPos + new Vector2(leftW, lineH), true))
-                    ImGui.SetTooltip($"Renouvellement à {next.ToLocalTime():dd/MM HH:mm} (heure locale)");
+                y += 6f * S;
+                ImGui.SetCursorPos(new Vector2(0f, y));
+                var labelPos = ImGui.GetCursorScreenPos() + new Vector2(Pad, 0f);
+                Text(drawList, labelPos, Accent with { W = 0.85f }, Labels[(int)cycle].ToUpperInvariant(), outline);
+                if (cycle != Cycle.Once && Cfg.ShowCountdowns)
+                {
+                    var next = Clock.Next(cycle, now);
+                    var left = Remaining(next - now);
+                    var leftW = ImGui.CalcTextSize(left).X;
+                    var leftPos = new Vector2(labelPos.X + width - Pad * 2f - leftW, labelPos.Y);
+                    Text(drawList, leftPos, TextDim, left, outline);
+                    if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(leftPos, leftPos + new Vector2(leftW, lineH), true))
+                        ImGui.SetTooltip($"Renouvellement à {next.ToLocalTime():dd/MM HH:mm} (heure locale)");
+                }
+                y += lineH + 3f * S;
             }
-            y += lineH + 3f * S;
 
             foreach (var entry in rows)
             {

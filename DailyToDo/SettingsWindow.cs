@@ -255,7 +255,11 @@ internal sealed class SettingsWindow : Window, IDisposable
         Section("Contenu");
         if (plugin.Current is { } a)
             Toggle("Masquer les tâches terminées", "Propre à chaque personnage.", a.HideDone, v => a.HideDone = v);
-        Toggle("Afficher les échéances", "Le temps restant avant chaque renouvellement.", Cfg.ShowCountdowns, v => Cfg.ShowCountdowns = v);
+        Toggle("Afficher les catégories", "Les séparateurs « Chaque jour », « Chaque semaine »… entre les objectifs. Masqués, la liste est continue.",
+               Cfg.ShowCategories, v => Cfg.ShowCategories = v);
+        using (ImRaii.Disabled(!Cfg.ShowCategories))
+            Toggle("Afficher les échéances", "Le temps restant avant chaque renouvellement, à côté de chaque catégorie.",
+                   Cfg.ShowCountdowns, v => Cfg.ShowCountdowns = v);
         Toggle("Masquer en combat", null, Cfg.HideInCombat, v => Cfg.HideInCombat = v);
         Toggle("Masquer en instance", "Donjons, raids, défis et autres contenus instanciés.", Cfg.HideInDuty, v => Cfg.HideInDuty = v);
 
@@ -289,6 +293,7 @@ internal sealed class SettingsWindow : Window, IDisposable
             Cfg.HudBorder = d.HudBorder;
             Cfg.AccentColor = d.AccentColor;
             Cfg.ShowCountdowns = d.ShowCountdowns;
+            Cfg.ShowCategories = d.ShowCategories;
             Cfg.HideInCombat = d.HideInCombat;
             Cfg.HideInDuty = d.HideInDuty;
             Cfg.HudClickThrough = d.HudClickThrough;
