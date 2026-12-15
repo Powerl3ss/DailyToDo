@@ -403,7 +403,9 @@ internal sealed class HudWindow : Window, IDisposable
 
         if (counter)
         {
-            var countColor = entry.Done ? Success : retainers?.Waiting > 0 ? Accent : TextDim;
+            // Servants : la couleur d'accent signale des missions terminées à récupérer.
+            var countColor = retainers != null ? (retainers.Value.Waiting > 0 ? Accent : TextDim)
+                           : entry.Done ? Success : TextDim;
             Text(drawList, new Vector2(origin.X + countLocal, textY), countColor, countText, outline);
         }
 
@@ -480,19 +482,12 @@ internal sealed class HudWindow : Window, IDisposable
 
         var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
         var idle = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Idle);
-        string label;
-        if (ready + idle == 0)
-        {
-            var next = agenda.Retainers.Min(r => r.Complete);
-            label = $"retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(next) - now)}";
-        }
-        else
-        {
-            var parts = new List<string>();
-            if (ready > 0) parts.Add(ready == 1 ? "1 terminé" : $"{ready} terminés");
-            if (idle > 0) parts.Add(idle == 1 ? "1 libre" : $"{idle} libres");
-            label = string.Join(" · ", parts);
-        }
+        // Missions terminées sur le nombre de servants : 2/2 quand les deux ont fini.
+        var label = $"{ready}/{agenda.Retainers.Count}";
+        var busy = agenda.Retainers.Where(r => r.StatusAt(now) == RetainerStatus.Busy).ToList();
+        var header = busy.Count > 0
+            ? $"Prochain retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(busy.Min(r => r.Complete)) - now)}\n"
+            : "";
 
         var lines = agenda.Retainers.Select(r => r.StatusAt(now) switch
         {
@@ -500,7 +495,7 @@ internal sealed class HudWindow : Window, IDisposable
             RetainerStatus.Ready => $"{r.Name} : mission terminée",
             _ => $"{r.Name} : en mission, retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(r.Complete) - now)}",
         });
-        return (label, string.Join("\n", lines), ready + idle);
+        return (label, header + string.Join("\n", lines), ready);
     }
 
     internal static string Remaining(TimeSpan left)
