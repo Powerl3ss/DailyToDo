@@ -190,23 +190,23 @@ internal sealed class HudWindow : Window, IDisposable
         var textLocal = MathF.Floor((headerH - lineH) / 2f);
         var axis = textLocal + CapMiddle();
 
-        // Boutons à droite, de droite à gauche : réglages, masquer, verrou, repli. Mêmes dimensions que BetterChat :
+        // Boutons à droite, sans infobulle, de droite à gauche : réglages, masquer, verrou, repli. Mêmes dimensions que BetterChat :
         // la hauteur d'une ligne plus 8 px, icônes à leur taille native. Le dessin de la roue s'arrête sur la marge
         // droite, comme les éléments des lignes en dessous.
         var button = MathF.Round(lineH + 8f * S);
         var buttonY = MathF.Round(axis - button / 2f);
         var x = MathF.Round(width - Pad - IconInkWidth(FontAwesomeIcon.Cog) / 2f - button / 2f);
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, tip: "Réglages", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
             plugin.ToggleSettings();
         x -= button + 2f * S;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, tip: "Masquer le HUD\n/dailytodo pour le réafficher", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
             plugin.ToggleHud();
         x -= button + 2f * S;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked,
-                       Cfg.HudLocked ? "Déverrouiller la position" : "Verrouiller la position", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+                       backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
         {
             Cfg.HudLocked = !Cfg.HudLocked;
             plugin.Save();
@@ -214,7 +214,7 @@ internal sealed class HudWindow : Window, IDisposable
         x -= button + 2f * S;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
-                       tip: Cfg.HudCollapsed ? "Déplier" : "Replier", backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+                       backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
         {
             Cfg.HudCollapsed = !Cfg.HudCollapsed;
             plugin.Save();
