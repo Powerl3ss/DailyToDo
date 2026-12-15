@@ -192,7 +192,7 @@ internal sealed class SettingsWindow : Window, IDisposable
         var room = full - (ImGui.GetCursorPosX() - startX) - controlsW - 8f * S;
         var text = Fit(x.Title, MathF.Max(20f, room));
         ImGui.TextColored(x.Hidden ? TextDim : TextMain, text);
-        if (text != x.Title && ImGui.IsItemHovered()) ImGui.SetTooltip(x.Title);
+        if (text != x.Title && ImGui.IsItemHovered()) Tip.Show(x.Title);
 
         ImGui.SameLine(startX + full - controlsW);
         if (deleting == x.Id)
@@ -227,7 +227,7 @@ internal sealed class SettingsWindow : Window, IDisposable
                     plugin.Save();
                 }
             }
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Quantité à atteindre");
+            if (ImGui.IsItemHovered()) Tip.Show("Quantité à atteindre");
         }
 
         if (!x.BuiltIn)
@@ -252,9 +252,9 @@ internal sealed class SettingsWindow : Window, IDisposable
                          Col(TextDim), Fit(label, width - padding.X * 2f - height * 0.7f));
         Icon(drawList, FontAwesomeIcon.Lock, new Vector2(max.X - height / 2f, (min.Y + max.Y) / 2f), TextDim with { W = 0.7f }, 0.6f);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(x.Id == Agenda.RetainersId
-                ? "Fixée par la détection en jeu : le nombre de servants."
-                : "Fixée par la détection en jeu.\nDésactiver la détection pour la modifier.");
+            Tip.Show(x.Id == Agenda.RetainersId
+                ? "Quantité verrouillée\nFixée par la détection en jeu : le nombre de servants."
+                : "Quantité verrouillée\nFixée par la détection en jeu.\nDésactiver la détection pour la modifier.");
     }
 
     // ------------------------------------------------------------ Affichage
@@ -282,9 +282,6 @@ internal sealed class SettingsWindow : Window, IDisposable
             Toggle("Masquer les tâches terminées", "Propre à chaque personnage.", a.HideDone, v => a.HideDone = v);
         Toggle("Afficher les catégories", "Les séparateurs « Chaque jour », « Chaque semaine »… entre les objectifs. Masqués, la liste est continue.",
                Cfg.ShowCategories, v => Cfg.ShowCategories = v);
-        using (ImRaii.Disabled(!Cfg.ShowCategories))
-            Toggle("Afficher les échéances", "Le temps restant avant chaque renouvellement, à côté de chaque catégorie.",
-                   Cfg.ShowCountdowns, v => Cfg.ShowCountdowns = v);
         Toggle("Masquer en combat", null, Cfg.HideInCombat, v => Cfg.HideInCombat = v);
         Toggle("Masquer en instance", "Donjons, raids, défis et autres contenus instanciés.", Cfg.HideInDuty, v => Cfg.HideInDuty = v);
 
@@ -320,7 +317,6 @@ internal sealed class SettingsWindow : Window, IDisposable
             Cfg.OutlineStrength = d.OutlineStrength;
             Cfg.HudBorder = d.HudBorder;
             Cfg.AccentColor = d.AccentColor;
-            Cfg.ShowCountdowns = d.ShowCountdowns;
             Cfg.ShowCategories = d.ShowCategories;
             Cfg.HideInCombat = d.HideInCombat;
             Cfg.HideInDuty = d.HideInDuty;

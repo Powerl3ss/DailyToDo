@@ -32,7 +32,8 @@ Depuis la 0.1.1, l’identifiant `Powerl3ssDailyToDo` sépare la configuration d
 - **Œil barré** : masque le HUD. **Roue**, tout à droite : ouvre les réglages.
 - **Clic sur une ligne** : valide l’objectif (sauf ceux suivis par la détection en jeu). Sur un compteur, chaque clic ajoute une unité, puis remet à zéro une fois plein. Les boutons **−** et **+** apparaissent au survol pour corriger.
 - **Clic droit sur une ligne** : valider, remettre à zéro, masquer l’objectif.
-- Un objectif qui avance, à la main ou détecté en jeu, s’illumine un instant. Le survol d’une échéance donne l’heure locale du renouvellement.
+- Un objectif qui avance, à la main ou détecté en jeu, s’illumine un instant.
+- Le HUD n’affiche aucun chiffre : l’anneau de chaque ligne montre l’avancement, et les chiffres sont dans les infobulles (au même style que BetterChat). Au survol d’une ligne : progression, renouvellement et aide des clics. Au survol d’une catégorie : le temps avant le renouvellement et son heure locale.
 
 Le HUD s’efface pendant les cinématiques et les chargements, et au choix en combat ou en instance. Catégories (séparateurs « Chaque jour », « Chaque semaine »…), opacité du fond, contour du HUD, taille du texte, contour du texte et son intensité, et couleur d’accent se règlent dans **Affichage du HUD**. **Replacer le HUD** le ramène à l’écran s’il s’est perdu.
 
@@ -62,7 +63,7 @@ Le plugin lit l’avancement dans les données que le jeu tient déjà à jour. 
 | Livraisons de grande compagnie | Les lignes déjà livrées, à l’ouverture de la fenêtre des livraisons. |
 | Commandes spéciales | Les commandes utilisées cette semaine, une fois les données du client chargées. |
 | Carnet de Khloe | Le carnet de la semaine rempli (9 vignettes) ou déjà rendu. |
-| Missions des servants | Chaque servant : sans mission, mission terminée ou en mission jusqu’à telle heure. L’objectif est atteint quand tous sont en mission. Le HUD affiche les missions terminées sur le nombre de servants (2/2 quand les deux ont fini), et au survol le prochain retour et le détail par servant. Les heures de fin sont gardées, donc le statut reste juste loin d’une cloche d’appel ; les données sont relues dès que le jeu les charge (par exemple à une cloche). |
+| Missions des servants | Chaque servant : sans mission, mission terminée ou en mission jusqu’à telle heure. L’objectif est atteint quand tous sont en mission. L’infobulle donne les missions terminées sur le nombre de servants (2/2 quand les deux ont fini) et le détail par servant. Les heures de fin sont gardées, donc le statut reste juste loin d’une cloche d’appel ; les données sont relues dès que le jeu les charge (par exemple à une cloche). |
 | Enclave de Doma | Les dons de la semaine face au plafond, après un passage dans l’enclave. |
 
 Tant que la détection est active, ces objectifs portent une petite baguette dans le HUD et ne se cochent pas à la main. Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels. Les objectifs personnels restent toujours manuels, et les réinitialisations fonctionnent même sans détection.

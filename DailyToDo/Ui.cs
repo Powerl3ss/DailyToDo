@@ -68,7 +68,7 @@ internal static class Ui
             drawList.AddRectFilled(min, max, Col(Hover), 6f * S);
         Icon(drawList, icon, (min + max) / 2f, active ? accent with { W = 1f } : hovered ? TextMain : TextDim, 0.78f);
         if (hovered && tip != null)
-            ImGui.SetTooltip(tip);
+            Tip.Show(tip);
         return clicked;
     }
 

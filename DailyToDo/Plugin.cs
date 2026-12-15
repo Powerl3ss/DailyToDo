@@ -31,7 +31,6 @@ public sealed class Configuration : IPluginConfiguration
     public bool HideInCombat { get; set; }
     public bool HideInDuty { get; set; }
     public bool ShowCategories { get; set; } = true;
-    public bool ShowCountdowns { get; set; } = true;
     public Vector4 AccentColor { get; set; } = new(0.30f, 0.65f, 1.00f, 1.00f);
 }
 
@@ -71,6 +70,8 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         detector = new Detector();
+        // Infobulles et menus au style commun de BetterChat, teintés de la couleur d'accent.
+        Tip.AccentProvider = () => Config.AccentColor;
         hud = new HudWindow(this);
         settings = new SettingsWindow(this);
         windows.AddWindow(hud);

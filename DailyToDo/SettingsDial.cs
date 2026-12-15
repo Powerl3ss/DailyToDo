@@ -452,7 +452,7 @@ internal sealed class SettingsDial : IDisposable
                 return true;
             }
             bool back = ImGui.IsItemHovered();
-            if (back) ImGui.SetTooltip("Revenir à la roue");
+            if (back) Tip.Show("Revenir à la roue");
             Glyph(FontAwesomeIcon.Times, origin + new Vector2(actual.X - 28f * s, 26f * s), 16f * s,
                   back ? Vector4.One : tint);
             ImGui.SetCursorPos(new Vector2(0, header + 6f * s));

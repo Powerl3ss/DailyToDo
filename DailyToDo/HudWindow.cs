@@ -247,15 +247,17 @@ internal sealed class HudWindow : Window, IDisposable
                 ImGui.SetCursorPos(new Vector2(0f, y));
                 var labelPos = ImGui.GetCursorScreenPos() + new Vector2(Pad, 0f);
                 Text(drawList, labelPos, Accent with { W = 0.85f }, Labels[(int)cycle].ToUpperInvariant(), outline);
-                if (cycle != Cycle.Once && Cfg.ShowCountdowns)
+                // L'échéance n'est plus écrite : elle s'affiche au survol du titre de la catégorie.
+                if (cycle != Cycle.Once && ImGui.IsWindowHovered() &&
+                    ImGui.IsMouseHoveringRect(labelPos - new Vector2(Pad, 0f), labelPos + new Vector2(width - Pad, lineH), true))
                 {
                     var next = Clock.Next(cycle, now);
-                    var left = Remaining(next - now);
-                    var leftW = ImGui.CalcTextSize(left).X;
-                    var leftPos = new Vector2(labelPos.X + width - Pad * 2f - leftW, labelPos.Y);
-                    Text(drawList, leftPos, TextDim, left, outline);
-                    if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(leftPos, leftPos + new Vector2(leftW, lineH), true))
-                        ImGui.SetTooltip($"Renouvellement à {next.ToLocalTime():dd/MM HH:mm} (heure locale)");
+                    using (Tip.Begin())
+                    {
+                        Tip.Title(Labels[(int)cycle]);
+                        Tip.Line(FontAwesomeIcon.Clock, Accent, $"Renouvellement dans {Remaining(next - now)}",
+                                 $"le {next.ToLocalTime():dd/MM} à {next.ToLocalTime():HH:mm}");
+                    }
                 }
                 y += lineH + 3f * S;
             }
@@ -311,18 +313,14 @@ internal sealed class HudWindow : Window, IDisposable
     {
         var drawList = ImGui.GetWindowDrawList();
         var lineH = ImGui.GetTextLineHeight();
-        var retainers = automatic && entry.Id == Agenda.RetainersId ? RetainerSummary(plugin.Current!, DateTimeOffset.UtcNow) : null;
-        var counter = entry.Goal > 1 || retainers != null;
+        var counter = entry.Goal > 1;
         var small = MathF.Round(lineH + 2f * S);
-        var countText = retainers?.Label ?? (counter ? $"{entry.Count}/{entry.Goal}" : "");
-        var countW = counter ? ImGui.CalcTextSize(countText).X : 0f;
         var gap = 4f * S;
 
-        // Positions dans la fenêtre : le compteur s'aligne sur la marge droite, − et + juste avant lui.
+        // Positions dans la fenêtre : aucun chiffre sur la ligne (ils sont dans l'infobulle), − et + contre la marge droite.
         var rowLeft = 4f * S;
-        var countLocal = width - Pad - countW;
-        var stepsLocal = countLocal - gap * 2f - small * 2f - gap;
-        var badgeLocal = (counter ? countLocal - gap * 2f : width - Pad) - small; // icône des objectifs automatiques
+        var stepsLocal = width - Pad - small * 2f - gap;
+        var badgeLocal = width - Pad - small; // icône des objectifs automatiques
         var rowRight = automatic ? width - rowLeft : counter ? stepsLocal - gap : width - rowLeft;
 
         // Zone cliquable de la ligne, sans les boutons − et + (ils ne doivent pas se chevaucher).
@@ -385,29 +383,17 @@ internal sealed class HudWindow : Window, IDisposable
             drawList.AddLine(new Vector2(textX, strikeY), new Vector2(textX + ImGui.CalcTextSize(title).X, strikeY),
                              Col(TextDim with { W = 0.7f }), MathF.Max(1f, S));
         }
-        if (rowHovered && retainers != null)
-            ImGui.SetTooltip(retainers.Value.Details);
-        else if (rowHovered && automatic)
-            ImGui.SetTooltip(title != entry.Title ? $"{entry.Title}\nSuivi automatique en jeu" : "Suivi automatique en jeu");
-        else if (rowHovered && title != entry.Title)
-            ImGui.SetTooltip(entry.Title);
+        if (rowHovered)
+            RowTooltip(entry, automatic);
 
         // Les objectifs automatiques portent une petite baguette à la place des boutons − et +.
         if (automatic)
             Icon(drawList, FontAwesomeIcon.Magic, origin + new Vector2(badgeLocal + small / 2f, rowH / 2f),
                  Accent with { W = 0.75f }, 0.6f);
 
-        if (counter)
-        {
-            // Servants : la couleur d'accent signale des missions terminées à récupérer.
-            var countColor = retainers != null ? (retainers.Value.Waiting > 0 ? Accent : TextDim)
-                           : entry.Done ? Success : TextDim;
-            Text(drawList, new Vector2(origin.X + countLocal, textY), countColor, countText, outline);
-        }
-
         if (counter && !automatic)
         {
-            // − et + à gauche du compteur, visibles au survol de la ligne.
+            // − et + contre la marge droite, visibles au survol de la ligne.
             var by = y + MathF.Round((rowH - small) / 2f);
             ImGui.SetCursorPos(new Vector2(stepsLocal, by));
             if (Step("##moins", FontAwesomeIcon.Minus, small, hovered) && entry.Set(entry.Count - 1)) plugin.Save();
@@ -442,56 +428,92 @@ internal sealed class HudWindow : Window, IDisposable
             ImGui.OpenPopup("##menuLigne");
             openMenu = false;
         }
-        using var colors = ImRaii.PushColor(ImGuiCol.Text, TextMain);
-        if (!ImGui.BeginPopup("##menuLigne")) return;
+        if (!Tip.BeginMenu("##menuLigne")) return;
         var entry = agenda.Items.FirstOrDefault(x => x.Id == menuTarget);
         if (entry == null)
         {
             ImGui.CloseCurrentPopup();
-            ImGui.EndPopup();
+            Tip.EndMenu();
             return;
         }
-        ImGui.TextColored(TextDim, entry.Title);
-        ImGui.Separator();
-        if (agenda.IsAutomatic(entry))
-            ImGui.TextColored(TextDim, "Suivi automatique en jeu");
-        else
+        Tip.MenuTitle(entry.Title);
+        Tip.MenuSeparator();
+        if (!agenda.IsAutomatic(entry))
         {
-            if (!entry.Done && ImGui.Selectable("Valider l'objectif") && entry.Set(entry.Goal)) plugin.Save();
-            if (entry.Count > 0 && ImGui.Selectable("Remettre à zéro") && entry.Set(0)) plugin.Save();
+            if (!entry.Done && Tip.MenuItem("Valider l'objectif", FontAwesomeIcon.CheckCircle) && entry.Set(entry.Goal)) plugin.Save();
+            if (entry.Count > 0 && Tip.MenuItem("Remettre à zéro", FontAwesomeIcon.Undo) && entry.Set(0)) plugin.Save();
         }
-        if (ImGui.Selectable("Masquer cet objectif"))
+        if (Tip.MenuItem("Masquer cet objectif", FontAwesomeIcon.EyeSlash))
         {
             entry.Hidden = true;
             plugin.Save();
         }
-        ImGui.Separator();
-        if (ImGui.Selectable("Gérer les objectifs")) plugin.OpenSettings(true);
-        ImGui.EndPopup();
+        if (Tip.MenuItem("Gérer les objectifs", FontAwesomeIcon.SlidersH)) plugin.OpenSettings(true);
+        Tip.EndMenu();
     }
 
-    /// <summary>Résumé des servants : qui attend le joueur, et quand le prochain rentre.</summary>
-    internal static (string Label, string Details, int Waiting)? RetainerSummary(Agenda agenda, DateTimeOffset now)
+    /// <summary>Infobulle d'une ligne, au style de BetterChat : tous les chiffres sont ici, pas sur le HUD.</summary>
+    private void RowTooltip(Entry entry, bool automatic)
+    {
+        var agenda = plugin.Current!;
+        var now = DateTimeOffset.UtcNow;
+        using var tip = Tip.Begin();
+        Tip.Title(entry.Title);
+
+        if (automatic && entry.Id == Agenda.RetainersId)
+            RetainerLines(agenda, now);
+        else if (entry.Goal > 1)
+            Tip.Line(FontAwesomeIcon.Tasks, entry.Done ? Tip.Good : Accent, $"{entry.Count}/{entry.Goal}",
+                     entry.Done ? "terminé" : $"encore {entry.Goal - entry.Count}");
+        else
+            Tip.Line(entry.Done ? FontAwesomeIcon.CheckCircle : FontAwesomeIcon.Circle, entry.Done ? Tip.Good : Tip.Dim,
+                     entry.Done ? "Fait" : "À faire");
+
+        if (entry.Cycle != Cycle.Once)
+        {
+            var next = Clock.Next(entry.Cycle, now);
+            Tip.Line(FontAwesomeIcon.Clock, Tip.Dim, $"Renouvellement dans {Remaining(next - now)}",
+                     $"le {next.ToLocalTime():dd/MM} à {next.ToLocalTime():HH:mm}");
+        }
+
+        if (automatic)
+            Tip.Line(FontAwesomeIcon.Magic, Accent, "Suivi automatique en jeu", color: Tip.Dim);
+        else
+        {
+            Tip.Hint(entry.Done ? "Clic : remettre à zéro" : entry.Goal > 1 ? "Clic : ajouter une unité" : "Clic : valider");
+            Tip.Hint("Clic droit : options");
+        }
+    }
+
+    /// <summary>Une ligne par servant : mission terminée, sans mission, ou en mission avec le temps restant.</summary>
+    private static void RetainerLines(Agenda agenda, DateTimeOffset now)
     {
         if (agenda.Retainers.Count == 0)
-            return ("à charger", "Données des servants pas encore lues.\nUn passage à une cloche d'appel suffit.", 0);
+        {
+            Tip.Note("Données des servants pas encore lues.");
+            Tip.Note("Un passage à une cloche d'appel suffit.");
+            return;
+        }
 
         var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
-        var idle = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Idle);
-        // Missions terminées sur le nombre de servants : 2/2 quand les deux ont fini.
-        var label = $"{ready}/{agenda.Retainers.Count}";
-        var busy = agenda.Retainers.Where(r => r.StatusAt(now) == RetainerStatus.Busy).ToList();
-        var header = busy.Count > 0
-            ? $"Prochain retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(busy.Min(r => r.Complete)) - now)}\n"
-            : "";
-
-        var lines = agenda.Retainers.Select(r => r.StatusAt(now) switch
+        Tip.Line(FontAwesomeIcon.Tasks, ready > 0 ? Accent : Tip.Dim, $"{ready}/{agenda.Retainers.Count}",
+                 ready == 0 ? "aucune mission terminée" : ready == 1 ? "mission terminée" : "missions terminées");
+        foreach (var r in agenda.Retainers)
         {
-            RetainerStatus.Idle => $"{r.Name} : sans mission",
-            RetainerStatus.Ready => $"{r.Name} : mission terminée",
-            _ => $"{r.Name} : en mission, retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(r.Complete) - now)}",
-        });
-        return (label, header + string.Join("\n", lines), ready);
+            switch (r.StatusAt(now))
+            {
+                case RetainerStatus.Ready:
+                    Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, r.Name, "mission terminée");
+                    break;
+                case RetainerStatus.Idle:
+                    Tip.Line(FontAwesomeIcon.PauseCircle, Tip.Warn, r.Name, "sans mission");
+                    break;
+                default:
+                    Tip.Line(FontAwesomeIcon.HourglassHalf, Tip.Dim, r.Name,
+                             $"retour dans {Remaining(DateTimeOffset.FromUnixTimeSeconds(r.Complete) - now)}");
+                    break;
+            }
+        }
     }
 
     internal static string Remaining(TimeSpan left)
