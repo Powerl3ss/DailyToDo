@@ -151,15 +151,24 @@ internal sealed unsafe class Detector : IDisposable
                 if (item.ClassJobId != i + 8 || item.ItemId == 0 || item.IsTurnInAvailable) continue;
                 if (i < 8) craft++; else gather++;
             }
-            if (Find("craft") is { } c) changed |= c.Sync(craft);
-            if (Find("gather") is { } g) changed |= g.Sync(gather);
+            // Une livraison faite ne se défait pas dans la journée : une fenêtre ouverte sur un seul onglet, ou pas encore
+            // remplie, ne doit pas faire redescendre le compteur.
+            if (Find("craft") is { } c && craft > c.Count) changed |= c.Sync(craft);
+            if (Find("gather") is { } g && gather > g.Count) changed |= g.Sync(gather);
         }
 
+        // Commandes spéciales : le compteur de la semaine est lu à tout moment, comme dans DailyDuty, et non plus seulement
+        // quand la fenêtre d'un client est chargée (la dernière livraison la ferme, et elle n'était jamais relue).
+        // Il ne peut que monter pendant une semaine : une lecture plus basse, faite avant que le jeu ait reçu ses données,
+        // est ignorée. La date de renouvellement lue doit être celle de cette semaine.
         var supply = SatisfactionSupplyManager.Instance();
-        if (supply != null && supply->CurrentNpcInitDone &&
-            supply->GetResetDateTime() == Clock.Next(Cycle.Weekly, now).UtcDateTime &&
+        if (supply != null && supply->GetResetDateTime() == Clock.Next(Cycle.Weekly, now).UtcDateTime &&
             Find("special") is { } special)
-            changed |= special.Sync(supply->GetUsedAllowances());
+        {
+            var used = supply->GetUsedAllowances();
+            if (used > special.Count)
+                changed |= special.Sync(used);
+        }
 
         var player = PlayerState.Instance();
         if (player != null && Find("tails") is { } tails)
