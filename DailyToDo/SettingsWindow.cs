@@ -143,7 +143,7 @@ internal sealed class SettingsWindow : Window, IDisposable
         if (invalid) ImGui.TextColored(Danger, "Nom unique de 1 à 80 caractères et quantité de 1 à 999.");
 
         Toggle("Détection en jeu",
-               "Les objectifs du jeu (missions aléatoires, sociétés alliées, chasse, Mini Cactpot, livraisons, carnet de Khloe, Doma, servants) se cochent seuls et ne se cochent plus à la main. Désactivée, ils redeviennent manuels.",
+               "Les objectifs du jeu (missions aléatoires, sociétés alliées, chasse, Mini Cactpot, livraisons, carnet de Khloe, Doma, servants, carte au trésor) se cochent seuls et ne se cochent plus à la main. Désactivée, ils redeviennent manuels.",
                a.Auto, v => a.Auto = v);
 
         foreach (var c in Enum.GetValues<Cycle>())

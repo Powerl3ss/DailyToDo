@@ -41,6 +41,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IPlayerState Player { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static ICondition Condition { get; private set; } = null!;
+    [PluginService] internal static IChatGui Chat { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IDataManager Data { get; private set; } = null!;
     [PluginService] internal static IAddonLifecycle AddonLifecycle { get; private set; } = null!;
@@ -152,6 +153,7 @@ public sealed class Plugin : IDalamudPlugin
         nextRead = Environment.TickCount64 + 200;
         var now = DateTimeOffset.UtcNow;
         dirty |= Current.Refresh(now);
+        dirty |= Current.SyncTreasure(now);
         if (Current.Auto && Environment.TickCount64 >= readyAt)
         {
             try { dirty |= detector.Read(Current, now); }

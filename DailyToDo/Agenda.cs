@@ -94,7 +94,7 @@ public sealed class Agenda
     public static readonly string[] Detected =
     {
         "mini", "level", "expert", "front", "society", "hunt", "craft", "gather", "special",
-        "tails", "alliance", "trial", "normal", "story", "doma", "retainers",
+        "tails", "alliance", "trial", "normal", "story", "doma", "retainers", "treasure",
     };
 
     public const string RetainersId = "retainers";
@@ -136,6 +136,55 @@ public sealed class Agenda
         return changed;
     }
 
+    // ------------------------------------------------------------ Carte au trésor
+    // Une carte au trésor se récolte une fois toutes les 18 heures réelles, comptées depuis la dernière récolte
+    // (même règle que DailyDuty). Ce n'est pas un renouvellement à heure fixe : l'heure de la récolte est gardée.
+
+    public const string TreasureId = "treasure";
+    public static readonly TimeSpan TreasureCooldown = TimeSpan.FromHours(18);
+    public DateTimeOffset? TreasureAt { get; set; }
+
+    /// <summary>Heure à laquelle une nouvelle carte pourra être récoltée, si une récolte est en cours de délai.</summary>
+    public DateTimeOffset? TreasureReady => TreasureAt + TreasureCooldown;
+
+    /// <summary>Une carte vient d'être récoltée : l'objectif est fait pour 18 heures.</summary>
+    public bool TreasureGathered(DateTimeOffset at)
+    {
+        var entry = Items.FirstOrDefault(x => x.Id == TreasureId);
+        if (entry == null) return false;
+        TreasureAt = at;
+        entry.Sync(entry.Goal);
+        return true;
+    }
+
+    /// <summary>
+    /// Tient l'objectif à jour avec le délai : il se décoche 18 heures après la récolte. Coché ou décoché à la main
+    /// (détection coupée), l'heure de récolte suit.
+    /// </summary>
+    public bool SyncTreasure(DateTimeOffset now)
+    {
+        var entry = Items.FirstOrDefault(x => x.Id == TreasureId);
+        if (entry == null) return false;
+        if (TreasureAt is { } at && now >= at + TreasureCooldown)
+        {
+            TreasureAt = null;
+            entry.Observed = 0;
+            entry.Count = 0;
+            return true;
+        }
+        if (entry.Done && TreasureAt == null)
+        {
+            TreasureAt = now;
+            return true;
+        }
+        if (!entry.Done && TreasureAt != null)
+        {
+            TreasureAt = null;
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>Ajoute les objectifs du jeu apparus dans une version plus récente, sans toucher aux autres.</summary>
     public bool EnsureBuiltIns()
     {
@@ -172,6 +221,7 @@ public sealed class Agenda
         Add("story", "Mission aléatoire · Épopée", hidden: true);
         Add("doma", "Dons à l’enclave de Doma", 1, Cycle.Weekly, true);
         Add(RetainersId, "Missions des servants", 1, Cycle.Once);
+        Add(TreasureId, "Carte au trésor à récolter", 1, Cycle.Once);
         return a;
     }
 

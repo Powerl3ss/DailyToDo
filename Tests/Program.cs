@@ -83,6 +83,16 @@ Check(goals.RestoreDetectedGoals() && allied.Goal == 12 && allied.Count == 5 && 
 var mine = goals.Items.Single(x => x.Id == "mini");
 goals.Auto = false; mine.Goal = 2;
 Check(!goals.RestoreDetectedGoals() && mine.Goal == 2, "Sans détection, la quantité reste libre");
+var chest = Agenda.Create();
+var map = chest.Items.Single(x => x.Id == Agenda.TreasureId);
+var gathered = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+Check(!map.Done && chest.TreasureGathered(gathered) && map.Done && chest.TreasureReady == gathered.AddHours(18), "Carte récoltée");
+Check(!chest.SyncTreasure(gathered.AddHours(17)) && map.Done, "Carte : délai en cours");
+Check(chest.SyncTreasure(gathered.AddHours(18)) && !map.Done && chest.TreasureAt == null, "Carte : de nouveau disponible");
+map.Set(1);
+Check(chest.SyncTreasure(gathered) && chest.TreasureAt == gathered, "Carte cochée à la main");
+map.Set(0);
+Check(chest.SyncTreasure(gathered) && chest.TreasureAt == null, "Carte décochée à la main");
 var order = Agenda.Create();
 var weekly = order.Items.Where(x => x.Cycle == Cycle.Weekly).Select(x => x.Id).ToArray();
 var tails = order.Items.Single(x => x.Id == "tails");

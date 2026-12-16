@@ -3,6 +3,8 @@ using System.Linq;
 using System.Text;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
+using Dalamud.Game.Chat;
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
@@ -12,6 +14,7 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Lumina.Excel;
 using MobHuntOrder = Lumina.Excel.Sheets.MobHuntOrder;
 using MobHuntOrderType = Lumina.Excel.Sheets.MobHuntOrderType;
+using TreasureHuntRank = Lumina.Excel.Sheets.TreasureHuntRank;
 
 namespace DailyToDo;
 
@@ -38,6 +41,9 @@ internal sealed unsafe class Detector : IDisposable
     private readonly ExcelSheet<MobHuntOrderType> huntTypes;
     private readonly SubrowExcelSheet<MobHuntOrder> huntOrders;
 
+    private readonly System.Collections.Generic.HashSet<uint> treasureMaps;
+    private DateTimeOffset? treasureGathered; // récolte d'une carte vue dans le journal, pas encore appliquée
+
     private int ticketsOpened;          // fenêtres de Mini Cactpot ouvertes depuis la dernière lecture
     private int cactpotRemaining = -1;  // tickets restants annoncés par le croupier, -1 si rien de neuf
 
@@ -46,6 +52,12 @@ internal sealed unsafe class Detector : IDisposable
         huntTypes = Plugin.Data.GetExcelSheet<MobHuntOrderType>();
         huntOrders = Plugin.Data.GetSubrowExcelSheet<MobHuntOrder>();
         Plugin.AddonLifecycle.RegisterListener(AddonEvent.PreSetup, "LotteryDaily", OnTicket);
+        // Objets « carte au trésor » : ceux que la feuille TreasureHuntRank associe à un rang de carte.
+        treasureMaps = Plugin.Data.GetExcelSheet<TreasureHuntRank>()
+                                  .Select(rank => rank.ItemName.RowId)
+                                  .Where(id => id != 0)
+                                  .ToHashSet();
+        Plugin.Chat.LogMessage += OnLogMessage;
         try
         {
             eventHook = Plugin.Interop.HookFromAddress<EventFramework.Delegates.ProcessEventPlay>(
@@ -62,6 +74,7 @@ internal sealed unsafe class Detector : IDisposable
     public void Dispose()
     {
         Plugin.AddonLifecycle.UnregisterListener(AddonEvent.PreSetup, "LotteryDaily", OnTicket);
+        Plugin.Chat.LogMessage -= OnLogMessage;
         eventHook?.Dispose();
     }
 
@@ -70,6 +83,27 @@ internal sealed unsafe class Detector : IDisposable
     {
         ticketsOpened = 0;
         cactpotRemaining = -1;
+        treasureGathered = null;
+    }
+
+    /// <summary>
+    /// Message « Vous obtenez … » (journal 1049 ou 1050, premier nombre = objet) pendant une récolte :
+    /// si l'objet est une carte au trésor, la récolte du jour est faite. Même repère que DailyDuty.
+    /// </summary>
+    private void OnLogMessage(ILogMessage message)
+    {
+        try
+        {
+            if (message.LogMessageId is not (1049 or 1050)) return;
+            if (!Plugin.Condition[ConditionFlag.ExecutingGatheringAction]) return;
+            if (!message.TryGetIntParameter(0, out var itemId) || itemId <= 0) return;
+            if (treasureMaps.Contains((uint)itemId))
+                treasureGathered = DateTimeOffset.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "Lecture du journal de récolte impossible.");
+        }
     }
 
     private void OnTicket(AddonEvent type, AddonArgs args) => ticketsOpened++;
@@ -178,6 +212,12 @@ internal sealed unsafe class Detector : IDisposable
             var thisWeek = expire > 0 && now.ToUnixTimeSeconds() <= expire - 7L * 24 * 3600;
             if (thisWeek && (!player->HasWeeklyBingoJournal || player->WeeklyBingoNumPlacedStickers >= 9))
                 changed |= tails.Observe(tails.Goal);
+        }
+
+        if (treasureGathered is { } gatheredAt)
+        {
+            changed |= agenda.TreasureGathered(gatheredAt);
+            treasureGathered = null;
         }
 
         changed |= ReadRetainers(agenda);

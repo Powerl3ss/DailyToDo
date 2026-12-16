@@ -498,6 +498,12 @@ internal sealed class HudWindow : Window, IDisposable
         if (retainers)
             RetainerLines(agenda, now, entry.Done);
 
+        if (entry.Id == Agenda.TreasureId && agenda.TreasureReady is { } ready && ready > now)
+            Tip.Line(FontAwesomeIcon.Clock, Tip.Dim, $"Nouvelle carte dans {Remaining(ready - now)}",
+                     $"le {ready.ToLocalTime():dd/MM} à {ready.ToLocalTime():HH:mm}");
+        else if (entry.Id == Agenda.TreasureId)
+            Tip.Line(FontAwesomeIcon.Map, Accent, "Une carte peut être récoltée", color: Tip.Dim);
+
         if (entry.Cycle != Cycle.Once)
         {
             var next = Clock.Next(entry.Cycle, now);
