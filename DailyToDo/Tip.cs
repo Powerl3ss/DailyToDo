@@ -243,7 +243,8 @@ public static class Tip
         var start = ImGui.GetCursorScreenPos();
         var glyph = icon.ToIconString();
 
-        // Colonne fixe : le dessin de chaque icône part du bord gauche, comme les titres, et tous les textes s'alignent.
+        // Colonne fixe : le dessin de chaque icône se centre sur l'axe de la colonne, pour que des icônes de largeurs
+        // différentes (coche, sablier, baguette…) tombent les unes sous les autres, et tous les textes s'alignent.
         // En hauteur, le dessin se centre sur celui des majuscules du texte.
         var textMiddle = start.Y + CapMiddle();
         ImGui.Dummy(new Vector2(MarkColumn, lineH));
@@ -252,7 +253,8 @@ public static class Tip
             var size = ImGui.CalcTextSize(glyph);
             var drawSize = ImGui.GetFontSize() * Math.Min(1f, lineH * 0.9f / Math.Max(size.Y, 1f));
             var (inkMin, inkMax) = GlyphInk(glyph[0], drawSize);
-            var pos = new Vector2(MathF.Round(start.X - inkMin.X), MathF.Round(textMiddle - (inkMin.Y + inkMax.Y) / 2f));
+            var pos = new Vector2(MathF.Round(start.X + MarkAxis - (inkMin.X + inkMax.X) / 2f),
+                                  MathF.Round(textMiddle - (inkMin.Y + inkMax.Y) / 2f));
             ImGui.GetWindowDrawList().AddText(ImGui.GetFont(), drawSize, pos, ImGui.GetColorU32(iconColor), glyph);
         }
 
@@ -277,7 +279,8 @@ public static class Tip
         var radius = 3.5f * S;
 
         ImGui.Dummy(new Vector2(MarkColumn, lineH));
-        ImGui.GetWindowDrawList().AddCircleFilled(start + new Vector2(radius, lineH / 2f), radius, ImGui.GetColorU32(color));
+        ImGui.GetWindowDrawList().AddCircleFilled(new Vector2(MathF.Round(start.X + MarkAxis), MathF.Round(start.Y + CapMiddle())),
+                                                  radius, ImGui.GetColorU32(color));
 
         ImGui.SameLine(0, 6f * S);
         ImGui.TextColored(color, text);
@@ -285,6 +288,9 @@ public static class Tip
 
     // La colonne des icônes et des points : assez large pour la plus grande icône utilisée.
     private static float MarkColumn => ImGui.GetTextLineHeight() * 1.15f;
+
+    // Axe vertical commun de la colonne : le milieu des icônes, dessinées au plus à 0,9 ligne de haut.
+    private static float MarkAxis => MathF.Round(ImGui.GetTextLineHeight() * 0.45f);
 
     /// <summary>
     /// Le dessin réel d'un caractère de la police active, écrit à la taille <paramref name="drawSize"/> : son coin haut
