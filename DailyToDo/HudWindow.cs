@@ -280,7 +280,6 @@ internal sealed class HudWindow : Window, IDisposable
                     using (Tip.Begin())
                     {
                         Tip.Title(Labels[(int)cycle]);
-                        TitleBreak();
                         Tip.Line(FontAwesomeIcon.Clock, Accent, $"Renouvellement dans {Remaining(next - now)}",
                                  $"le {next.ToLocalTime():dd/MM} à {next.ToLocalTime():HH:mm}");
                     }
@@ -487,7 +486,6 @@ internal sealed class HudWindow : Window, IDisposable
         var now = DateTimeOffset.UtcNow;
         using var tip = Tip.Begin();
         Tip.Title(entry.Title);
-        TitleBreak();
 
         // Tout objectif accompli affiche la même coche « Fait », servants tous en mission compris.
         var retainers = automatic && entry.Id == Agenda.RetainersId;
@@ -515,9 +513,6 @@ internal sealed class HudWindow : Window, IDisposable
             Tip.Hint("Clic droit : options");
         }
     }
-
-    /// <summary>Ligne vide entre le titre d'une infobulle et ses lignes d'état.</summary>
-    private static void TitleBreak() => ImGui.Dummy(new Vector2(0f, ImGui.GetTextLineHeight()));
 
     /// <summary>Une ligne par servant : mission terminée, sans mission, ou en mission avec le temps restant.</summary>
     private static void RetainerLines(Agenda agenda, DateTimeOffset now, bool done)
