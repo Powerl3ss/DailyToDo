@@ -55,15 +55,22 @@ internal static class Ui
         return (glyph->Y0 + glyph->Y1) * (ImGui.GetFontSize() / font.FontSize) / 2f;
     }
 
-    /// <summary>Milieu du dessin des minuscules sans jambage depuis le haut de la ligne : la hauteur d'un trait barrant.</summary>
-    internal static unsafe float LowerMiddle()
+    /// <summary>Hauteur du dessin des majuscules.</summary>
+    internal static unsafe float CapHeight()
     {
         var font = ImGui.GetFont();
-        var glyph = font.FindGlyph('x');
+        var glyph = font.FindGlyph('E');
         if (glyph == null || font.FontSize <= 0f)
-            return ImGui.GetTextLineHeight() * 0.6f;
-        return (glyph->Y0 + glyph->Y1) * (ImGui.GetFontSize() / font.FontSize) / 2f;
+            return ImGui.GetTextLineHeight() * 0.5f;
+        return (glyph->Y1 - glyph->Y0) * (ImGui.GetFontSize() / font.FontSize);
     }
+
+    /// <summary>
+    /// Hauteur d'un trait barrant depuis le haut de la ligne : le milieu des minuscules. Les minuscules occupent
+    /// environ 70 % de la hauteur des majuscules sur la même ligne de base, leur milieu est donc 15 % de la hauteur
+    /// des majuscules sous le centre visuel du texte (celui sur lequel les anneaux sont déjà alignés).
+    /// </summary>
+    internal static float LowerMiddle() => CapMiddle() + CapHeight() * 0.15f;
 
     /// <summary>
     /// Écart entre le centre visuel d'un texte et le milieu de sa case. Un texte posé dans un cadre par ImGui
