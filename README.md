@@ -26,7 +26,7 @@ Depuis la 0.1.1, l’identifiant `Powerl3ssDailyToDo` sépare la configuration d
 
 ## Le HUD
 
-- **En-tête** : le titre, une pastille d’état (« En cours » ou « Terminé », sans chiffre) et des icônes compactes à droite. Les objectifs sont regroupés en dessous dans un panneau encadré, dont le fond suit l’opacité réglée.
+- **En-tête** : le titre, une pastille d’état (« En cours » ou « Terminé », sans chiffre, désactivable dans les réglages) et des icônes compactes à droite. Les objectifs sont regroupés en dessous dans un panneau encadré, dont le fond suit l’opacité réglée.
 - **Déplacer** : attrape l’en-tête (ou n’importe quel espace vide) et dépose le HUD où tu veux. La poignée en bas à droite règle la largeur, la hauteur suit le contenu.
 - **Punaise** : verrouille la position et la largeur. Une fois verrouillé, le HUD peut aussi laisser passer les clics (option dans les réglages).
 - **Chevron** : replie le HUD sur son en-tête.

@@ -286,6 +286,8 @@ internal sealed class SettingsWindow : Window, IDisposable
         Section("Contenu");
         if (plugin.Current is { } a)
             Toggle("Masquer les tâches terminées", "Propre à chaque personnage.", a.HideDone, v => a.HideDone = v);
+        Toggle("Afficher l'état dans l'en-tête", "La pastille « En cours » ou « Terminé » à côté du titre du HUD.",
+               Cfg.ShowStatus, v => Cfg.ShowStatus = v);
         Toggle("Afficher les catégories", "Les séparateurs « Chaque jour », « Chaque semaine »… entre les objectifs. Masqués, la liste est continue.",
                Cfg.ShowCategories, v => Cfg.ShowCategories = v);
         Toggle("Masquer en combat", null, Cfg.HideInCombat, v => Cfg.HideInCombat = v);
@@ -324,6 +326,7 @@ internal sealed class SettingsWindow : Window, IDisposable
             Cfg.HudBorder = d.HudBorder;
             Cfg.AccentColor = d.AccentColor;
             Cfg.ShowCategories = d.ShowCategories;
+            Cfg.ShowStatus = d.ShowStatus;
             Cfg.HideInCombat = d.HideInCombat;
             Cfg.HideInDuty = d.HideInDuty;
             Cfg.HudClickThrough = d.HudClickThrough;
