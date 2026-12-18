@@ -183,34 +183,37 @@ internal sealed class HudWindow : Window, IDisposable
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        // Icônes à la taille réglée (100 % = taille native) ; l'en-tête s'agrandit si elles dépassent la ligne de texte.
+        // Icônes à la taille réglée (100 % = taille native). Boutons et écart identiques à la barre d'onglets de
+        // BetterChat : la hauteur d'une ligne plus 8 px (agrandie avec les icônes), 2 px entre deux boutons, et un
+        // en-tête de 6 px plus haut que les boutons.
         var iconPx = MathF.Round(NativeIconPx() * IconScale);
-        var button = MathF.Round(MathF.Max(lineH, iconPx) + 4f * S);
-        var headerH = MathF.Round(MathF.Max(lineH + 14f * S, button + 8f * S));
+        var button = MathF.Round(lineH * MathF.Max(1f, IconScale) + 8f * S);
+        var buttonGap = 2f * S;
+        var headerH = MathF.Round(MathF.Max(lineH + 14f * S, button + 6f * S));
 
         // Axe de l'en-tête : le centre visuel du titre. Pastille, icônes et boutons se centrent dessus.
         var textLocal = MathF.Floor((headerH - lineH) / 2f);
         var axis = textLocal + CapMiddle();
 
-        // Icônes compactes, sans fond au repos, serrées contre la marge droite : de droite à gauche réglages, masquer,
-        // verrou, repli. Le dessin de la roue s'arrête sur la marge, comme le panneau en dessous.
+        // Icônes sans fond au repos, espacées comme dans BetterChat : de droite à gauche réglages, masquer, verrou,
+        // repli. Le dessin de la roue s'arrête sur la marge, comme le panneau en dessous.
         var buttonY = MathF.Round(axis - button / 2f);
         var x = MathF.Round(width - Edge - IconInkWidth(FontAwesomeIcon.Cog, iconPx) / 2f - button / 2f);
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
             plugin.ToggleSettings();
-        x -= button;
+        x -= button + buttonGap;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
             plugin.ToggleHud();
-        x -= button;
+        x -= button + buttonGap;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline, px: iconPx))
         {
             Cfg.HudLocked = !Cfg.HudLocked;
             plugin.Save();
         }
-        x -= button;
+        x -= button + buttonGap;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
                        brightIdle: Cfg.TextOutline, px: iconPx))
