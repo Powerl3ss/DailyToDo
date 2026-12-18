@@ -129,13 +129,6 @@ internal sealed class HudWindow : Window, IDisposable
         return font.Available ? font : null;
     }
 
-    /// <summary>
-    /// Léger fond sombre derrière les boutons de l'en-tête, comme dans BetterChat : il s'estompe quand le fond du HUD
-    /// devient opaque et disparaît sans contour du texte.
-    /// </summary>
-    private float HeaderBackdrop =>
-        Cfg.TextOutline ? 0.55f * Math.Clamp(Cfg.OutlineStrength, 0f, 1f) * (1f - Math.Clamp(Cfg.HudOpacity, 0f, 1f)) : 0f;
-
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
     private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
 
@@ -164,19 +157,22 @@ internal sealed class HudWindow : Window, IDisposable
         ImGui.Dummy(Vector2.One);
     }
 
-    private static float Pad => 12f * S;
+    /// <summary>Marge de la fenêtre : titre de l'en-tête, icônes de droite et bords du panneau des objectifs.</summary>
+    private static float Edge => 10f * S;
+
+    /// <summary>Marge du contenu dans le panneau : titres de catégorie, anneaux et boutons − et +.</summary>
+    private static float Inner => Edge + 8f * S;
 
     /// <summary>Rayon des anneaux des lignes.</summary>
     private static float RingRadius => MathF.Round(ImGui.GetTextLineHeight() * 0.40f);
 
-    /// <summary>
-    /// Colonne de gauche commune à l'icône du titre et aux anneaux : assez large pour le plus grand des deux,
-    /// chacun centré dedans. Elle part de la marge gauche, comme les titres de catégorie.
-    /// </summary>
-    private static float MarkColumn => MathF.Max(IconInkWidth(FontAwesomeIcon.ClipboardCheck), RingRadius * 2f + 2f * S);
+    /// <summary>Colonne des anneaux, au début du panneau, chacun centré dedans.</summary>
+    private static float MarkColumn => RingRadius * 2f + 2f * S;
 
-    /// <summary>Début du dessin du titre et des noms d'objectifs, depuis le bord gauche du HUD.</summary>
-    private static float TextColumn => Pad + MarkColumn + 9f * S;
+    /// <summary>Début du dessin des noms d'objectifs, depuis le bord gauche du HUD.</summary>
+    private static float TextColumn => Inner + MarkColumn + 9f * S;
+
+    private float panelBottom; // bas du panneau à l'image précédente, pour dessiner son fond avant son contenu
 
     private float DrawHeader(Agenda agenda)
     {
@@ -184,57 +180,69 @@ internal sealed class HudWindow : Window, IDisposable
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        var headerH = MathF.Round(lineH + 14f * S); // même hauteur que la barre d'onglets de BetterChat
+        var headerH = MathF.Round(lineH + 14f * S);
 
-        // Axe de l'en-tête : le centre visuel du titre. Icônes et boutons se centrent dessus, pas sur le milieu de la case.
+        // Axe de l'en-tête : le centre visuel du titre. Pastille, icônes et boutons se centrent dessus.
         var textLocal = MathF.Floor((headerH - lineH) / 2f);
         var axis = textLocal + CapMiddle();
 
-        // Boutons à droite, sans infobulle, de droite à gauche : réglages, masquer, verrou, repli. Mêmes dimensions que BetterChat :
-        // la hauteur d'une ligne plus 8 px, icônes à leur taille native. Le dessin de la roue s'arrête sur la marge
-        // droite, comme les éléments des lignes en dessous.
-        var button = MathF.Round(lineH + 8f * S);
+        // Icônes compactes, sans fond au repos, serrées contre la marge droite : de droite à gauche réglages, masquer,
+        // verrou, repli. Le dessin de la roue s'arrête sur la marge, comme le panneau en dessous.
+        var button = MathF.Round(lineH + 4f * S);
         var buttonY = MathF.Round(axis - button / 2f);
-        var x = MathF.Round(width - Pad - IconInkWidth(FontAwesomeIcon.Cog) / 2f - button / 2f);
+        var x = MathF.Round(width - Edge - IconInkWidth(FontAwesomeIcon.Cog) / 2f - button / 2f);
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline))
             plugin.ToggleSettings();
-        x -= button + 2f * S;
+        x -= button;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline))
             plugin.ToggleHud();
-        x -= button + 2f * S;
+        x -= button;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked,
-                       backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline))
         {
             Cfg.HudLocked = !Cfg.HudLocked;
             plugin.Save();
         }
-        x -= button + 2f * S;
+        x -= button;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
-                       backdrop: HeaderBackdrop, brightIdle: Cfg.TextOutline))
+                       brightIdle: Cfg.TextOutline))
         {
             Cfg.HudCollapsed = !Cfg.HudCollapsed;
             plugin.Save();
         }
 
-        // Titre, coupé avant les boutons. L'icône occupe la même colonne que les anneaux des lignes, et le titre
-        // commence là où commencent les noms des objectifs. L'espace libre de l'en-tête sert à déplacer le HUD.
+        // Titre sur la marge gauche, puis une pastille d'état sans chiffre : « En cours » ou « Terminé ».
+        // L'espace libre de l'en-tête sert à déplacer le HUD.
         var textY = origin.Y + textLocal;
         drawList.PushClipRect(origin, origin + new Vector2(x - 4f * S, headerH), true);
-        DrawIcon(drawList, FontAwesomeIcon.ClipboardCheck, new Vector2(origin.X + Pad + MarkColumn / 2f, origin.Y + axis), Accent);
-        Text(drawList, new Vector2(origin.X + TextColumn - InkLeft("Objectifs"), textY), TextMain, "Objectifs", Outline);
+        const string title = "Objectifs";
+        var titleX = origin.X + Edge - InkLeft(title);
+        Text(drawList, new Vector2(titleX, textY), TextMain, title, Outline);
+
+        var visible = agenda.Items.Where(e => !e.Hidden).ToList();
+        if (visible.Count > 0)
+        {
+            var done = visible.All(e => e.Done);
+            var label = done ? "Terminé" : "En cours";
+            var dotColor = done ? Success : Accent;
+            var dot = MathF.Max(2f, MathF.Round(3f * S));
+            var padX = MathF.Round(7f * S);
+            var pillH = MathF.Round(lineH + 2f * S);
+            var labelW = ImGui.CalcTextSize(label).X;
+            var pillMin = new Vector2(MathF.Round(titleX + ImGui.CalcTextSize(title).X + 8f * S), MathF.Round(origin.Y + axis - pillH / 2f));
+            var pillMax = pillMin + new Vector2(padX + dot * 2f + 5f * S + labelW + padX, pillH);
+            drawList.AddRectFilled(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.07f)), pillH / 2f);
+            drawList.AddRect(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), pillH / 2f, ImDrawFlags.None, 1f);
+            drawList.AddCircleFilled(new Vector2(pillMin.X + padX + dot, MathF.Round(origin.Y + axis)), dot, Col(dotColor), 16);
+            var labelX = pillMin.X + padX + dot * 2f + 5f * S;
+            Text(drawList, new Vector2(labelX - InkLeft(label), textY), TextDim, label, Outline);
+        }
         drawList.PopClipRect();
 
-        // Trait sur toute la largeur entre l'en-tête et la liste, comme sous les onglets de BetterChat.
-        // Même teinte que le contour du HUD pour rester visible sans fond.
-        if (!Cfg.HudCollapsed)
-            drawList.AddRectFilled(origin + new Vector2(0f, headerH - 1f), origin + new Vector2(width, headerH),
-                                   Col(new Vector4(1f, 1f, 1f, 0.12f)));
-
-        return headerH + (Cfg.HudCollapsed ? 0f : 4f * S);
+        return headerH;
     }
 
     private float DrawBody(Agenda agenda, DateTimeOffset now, float y)
@@ -246,17 +254,39 @@ internal sealed class HudWindow : Window, IDisposable
         var limit = ImGuiHelpers.MainViewport.Size.Y * 0.8f - rowH * 2f;
         var outline = Outline;
         var hiddenRows = 0;
-        var any = false;
         var time = ImGui.GetTime();
+        var origin = ImGui.GetWindowPos();
 
-        // Sans catégories, un léger espace sépare la liste de l'en-tête.
-        if (!Cfg.ShowCategories) y += 4f * S;
-
-        foreach (var cycle in Enum.GetValues<Cycle>())
+        var groups = Enum.GetValues<Cycle>()
+            .Select(c => (Cycle: c, Rows: agenda.Items.Where(x => x.Cycle == c && !x.Hidden && !(agenda.HideDone && x.Done)).ToArray()))
+            .Where(g => g.Rows.Length > 0)
+            .ToList();
+        var visible = agenda.Items.Where(x => !x.Hidden).ToList();
+        if (groups.Count == 0 && visible.Count > 0)
         {
-            var rows = agenda.Items.Where(x => x.Cycle == cycle && !x.Hidden && !(agenda.HideDone && x.Done)).ToArray();
-            if (rows.Length == 0) continue;
-            any = true;
+            // Tout est fait et les tâches terminées sont masquées : le HUD se réduit à son en-tête.
+            panelBottom = 0f;
+            return y;
+        }
+
+        // Panneau encadré qui regroupe la liste, entre les marges de la fenêtre. Son fond suit l'opacité réglée
+        // (il disparaît avec un HUD transparent) ; son contour suit l'option « Contour du HUD ». Il est dessiné
+        // avec la hauteur de l'image précédente, avant son contenu.
+        var panelTop = y;
+        if (panelBottom > panelTop)
+        {
+            var pMin = origin + new Vector2(Edge, panelTop);
+            var pMax = origin + new Vector2(width - Edge, panelBottom);
+            var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
+            drawList.AddRectFilled(pMin, pMax, Col(new Vector4(1f, 1f, 1f, 0.045f * opacity)), 8f * S);
+            if (Cfg.HudBorder)
+                drawList.AddRect(pMin, pMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), 8f * S, ImDrawFlags.None, 1f);
+        }
+        y += 4f * S;
+        var first = true;
+
+        foreach (var (cycle, rows) in groups)
+        {
 
             if (y > limit)
             {
@@ -264,17 +294,17 @@ internal sealed class HudWindow : Window, IDisposable
                 continue;
             }
 
-            // Titre du rythme et temps restant avant le renouvellement, sauf si les catégories sont masquées.
+            // Titre du rythme, discret, sauf si les catégories sont masquées.
             if (Cfg.ShowCategories)
             {
-                y += 6f * S;
+                y += first ? 3f * S : 7f * S;
                 ImGui.SetCursorPos(new Vector2(0f, y));
                 var labelText = Labels[(int)cycle].ToUpperInvariant();
-                var labelPos = ImGui.GetCursorScreenPos() + new Vector2(Pad, 0f);
-                Text(drawList, labelPos - new Vector2(InkLeft(labelText), 0f), Accent with { W = 0.85f }, labelText, outline);
+                var labelPos = ImGui.GetCursorScreenPos() + new Vector2(Inner, 0f);
+                Text(drawList, labelPos - new Vector2(InkLeft(labelText), 0f), TextDim, labelText, outline);
                 // L'échéance n'est plus écrite : elle s'affiche au survol du titre de la catégorie.
                 if (cycle != Cycle.Once && ImGui.IsWindowHovered() &&
-                    ImGui.IsMouseHoveringRect(labelPos - new Vector2(Pad, 0f), labelPos + new Vector2(width - Pad, lineH), true))
+                    ImGui.IsMouseHoveringRect(labelPos - new Vector2(Inner - Edge, 0f), labelPos + new Vector2(width - Inner - Edge, lineH), true))
                 {
                     var next = Clock.Next(cycle, now);
                     using (Tip.Begin())
@@ -286,6 +316,7 @@ internal sealed class HudWindow : Window, IDisposable
                 }
                 y += lineH + 3f * S;
             }
+            first = false;
 
             foreach (var entry in rows)
             {
@@ -305,30 +336,26 @@ internal sealed class HudWindow : Window, IDisposable
         {
             ImGui.SetCursorPos(new Vector2(0f, y + 2f * S));
             var more = hiddenRows == 1 ? "et 1 autre objectif" : $"et {hiddenRows} autres objectifs";
-            Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Pad - InkLeft(more), 0f), TextDim, more, outline);
+            Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Inner - InkLeft(more), 0f), TextDim, more, outline);
             y += lineH + 4f * S;
         }
 
-        var visible = agenda.Items.Where(x => !x.Hidden).ToList();
         if (visible.Count == 0)
         {
-            y += 6f * S;
+            y += 4f * S;
             ImGui.SetCursorPos(new Vector2(0f, y));
             const string empty = "Aucun objectif affiché.";
-            Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Pad - InkLeft(empty), 0f), TextDim, empty, outline);
+            Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Inner - InkLeft(empty), 0f), TextDim, empty, outline);
             y += lineH + 6f * S;
-            ImGui.SetCursorPos(new Vector2(Pad, y));
+            ImGui.SetCursorPos(new Vector2(Inner, y));
             if (Button("##gerer", "Gérer les objectifs", Accent))
                 plugin.OpenSettings(true);
-            y += ImGui.GetFrameHeight();
-        }
-        else if (!any)
-        {
-            // Tout est fait et les tâches terminées sont masquées : aucun message, le HUD se réduit à son en-tête.
-            return y - 4f * S;
+            y += ImGui.GetFrameHeight() + 4f * S;
         }
 
-        return y + 10f * S;
+        // Bas du panneau, puis la marge de la fenêtre.
+        panelBottom = y + 4f * S;
+        return panelBottom + Edge;
     }
 
     private void DrawRow(Entry entry, bool automatic, float y, float width, float rowH, double time, float outline)
@@ -344,10 +371,10 @@ internal sealed class HudWindow : Window, IDisposable
         var axisLocal = textLocal + CapMiddle();
 
         // Positions dans la fenêtre : ni chiffre ni icône de suivi sur la ligne (ils sont dans l'infobulle).
-        // À droite, le dessin du + s'arrête sur la marge, comme la roue de l'en-tête.
-        var rowLeft = 4f * S;
+        // À droite, le dessin du + s'arrête sur la marge du contenu du panneau.
+        var rowLeft = Edge + 3f * S; // survol et clic dans le panneau, à 3 px de son contour
         var stepPx = ImGui.GetFontSize() * 0.6f;
-        var plusLocal = MathF.Round(width - Pad - IconInkWidth(FontAwesomeIcon.Plus, stepPx) / 2f - small / 2f);
+        var plusLocal = MathF.Round(width - Inner - IconInkWidth(FontAwesomeIcon.Plus, stepPx) / 2f - small / 2f);
         var stepsLocal = plusLocal - gap - small; // bouton −, puis le + juste après
         var rowRight = automatic ? width - rowLeft : counter ? stepsLocal - gap : width - rowLeft;
 
@@ -375,16 +402,16 @@ internal sealed class HudWindow : Window, IDisposable
         {
             var age = (float)(time - at);
             if (age < 1.2f)
-                drawList.AddRectFilled(min, fullMax, Col(Accent with { W = 0.22f * (1f - age / 1.2f) }), 7f * S);
+                drawList.AddRectFilled(min, fullMax, Col(Accent with { W = 0.22f * (1f - age / 1.2f) }), 5f * S);
             else
                 flashes.Remove(entry.Id);
         }
         if (hovered && !automatic)
-            drawList.AddRectFilled(min, fullMax, Col(Hover), 7f * S);
+            drawList.AddRectFilled(min, fullMax, Col(Hover), 5f * S);
 
         // Case ronde : anneau vide, anneau de progression, ou pastille cochée.
         var radius = RingRadius;
-        var center = new Vector2(MathF.Round(origin.X + Pad + MarkColumn / 2f), MathF.Round(min.Y + axisLocal));
+        var center = new Vector2(MathF.Round(origin.X + Inner + MarkColumn / 2f), MathF.Round(min.Y + axisLocal));
         var thickness = MathF.Max(1.5f, 2f * S);
         var progress = Animate(ImGui.GetID("##anneau"), (float)entry.Count / entry.Goal, 14f);
         if (entry.Done)
@@ -401,7 +428,7 @@ internal sealed class HudWindow : Window, IDisposable
         // Titre, raccourci si besoin, barré une fois fait.
         var textX = origin.X + TextColumn;
         var textY = min.Y + textLocal;
-        var maxText = origin.X + (counter && !automatic ? stepsLocal - gap : width - Pad) - textX;
+        var maxText = origin.X + (counter && !automatic ? stepsLocal - gap : width - Inner) - textX;
         var inkLeft = InkLeft(entry.Title);
         var title = Fit(entry.Title, maxText + inkLeft);
         var textColor = entry.Done ? TextDim with { W = 0.8f } : TextMain;
