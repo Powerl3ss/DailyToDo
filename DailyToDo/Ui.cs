@@ -106,6 +106,13 @@ internal static class Ui
         }
     }
 
+    /// <summary>Taille native de la police des icônes.</summary>
+    internal static float NativeIconPx()
+    {
+        using (ImRaii.PushFont(UiBuilder.IconFont))
+            return ImGui.GetFontSize();
+    }
+
     /// <summary>Largeur du dessin réel d'une icône.</summary>
     internal static float IconInkWidth(FontAwesomeIcon icon, float px = 0f)
     {
@@ -138,7 +145,8 @@ internal static class Ui
     /// <paramref name="backdrop"/> pose un léger fond sombre derrière l'icône pour la détacher du décor.
     /// </summary>
     internal static bool IconButton(string id, FontAwesomeIcon icon, float size, Vector4 accent, bool active = false,
-                                    string? tip = null, float backdrop = 0f, bool brightIdle = false, float shift = 0f)
+                                    string? tip = null, float backdrop = 0f, bool brightIdle = false, float shift = 0f,
+                                    float px = 0f)
     {
         var itemMin = ImGui.GetCursorScreenPos();
         // Le fond et l'icône suivent le décalage demandé (centre visuel du texte voisin) ; la zone cliquable reste en place.
@@ -154,7 +162,7 @@ internal static class Ui
         else if (hovered)
             drawList.AddRectFilled(min, max, Col(Hover), 7f * S);
         var idle = brightIdle ? Vector4.Lerp(TextDim, TextMain, 0.6f) : TextDim;
-        IconCentered(drawList, icon, min, max, active ? accent with { W = 1f } : hovered ? TextMain : idle);
+        DrawIcon(drawList, icon, (min + max) / 2f, active ? accent with { W = 1f } : hovered ? TextMain : idle, px);
         if (hovered && tip != null)
             Tip.Show(tip);
         return clicked;

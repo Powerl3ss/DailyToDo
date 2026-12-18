@@ -129,6 +129,9 @@ internal sealed class HudWindow : Window, IDisposable
         return font.Available ? font : null;
     }
 
+    /// <summary>Taille des icônes réglée par le joueur, de 60 à 160 % de leur taille native.</summary>
+    private float IconScale => Math.Clamp(Cfg.IconScale, 60f, 160f) / 100f;
+
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
     private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
 
@@ -180,7 +183,10 @@ internal sealed class HudWindow : Window, IDisposable
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        var headerH = MathF.Round(lineH + 14f * S);
+        // Icônes à la taille réglée (100 % = taille native) ; l'en-tête s'agrandit si elles dépassent la ligne de texte.
+        var iconPx = MathF.Round(NativeIconPx() * IconScale);
+        var button = MathF.Round(MathF.Max(lineH, iconPx) + 4f * S);
+        var headerH = MathF.Round(MathF.Max(lineH + 14f * S, button + 8f * S));
 
         // Axe de l'en-tête : le centre visuel du titre. Pastille, icônes et boutons se centrent dessus.
         var textLocal = MathF.Floor((headerH - lineH) / 2f);
@@ -188,19 +194,18 @@ internal sealed class HudWindow : Window, IDisposable
 
         // Icônes compactes, sans fond au repos, serrées contre la marge droite : de droite à gauche réglages, masquer,
         // verrou, repli. Le dessin de la roue s'arrête sur la marge, comme le panneau en dessous.
-        var button = MathF.Round(lineH + 4f * S);
         var buttonY = MathF.Round(axis - button / 2f);
-        var x = MathF.Round(width - Edge - IconInkWidth(FontAwesomeIcon.Cog) / 2f - button / 2f);
+        var x = MathF.Round(width - Edge - IconInkWidth(FontAwesomeIcon.Cog, iconPx) / 2f - button / 2f);
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline))
+        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
             plugin.ToggleSettings();
         x -= button;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline))
+        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
             plugin.ToggleHud();
         x -= button;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline))
+        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline, px: iconPx))
         {
             Cfg.HudLocked = !Cfg.HudLocked;
             plugin.Save();
@@ -208,7 +213,7 @@ internal sealed class HudWindow : Window, IDisposable
         x -= button;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
-                       brightIdle: Cfg.TextOutline))
+                       brightIdle: Cfg.TextOutline, px: iconPx))
         {
             Cfg.HudCollapsed = !Cfg.HudCollapsed;
             plugin.Save();
@@ -363,7 +368,8 @@ internal sealed class HudWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var lineH = ImGui.GetTextLineHeight();
         var counter = entry.Goal > 1;
-        var small = MathF.Round(lineH + 2f * S);
+        var rowSmall = MathF.Round(lineH + 2f * S);
+        var small = MathF.Min(MathF.Round(rowSmall * MathF.Max(1f, IconScale)), rowH); // boutons − et +
         var gap = 4f * S;
 
         // Axe de la ligne : le centre visuel du nom. L'anneau et les boutons − et + se centrent dessus.
@@ -373,7 +379,7 @@ internal sealed class HudWindow : Window, IDisposable
         // Positions dans la fenêtre : ni chiffre ni icône de suivi sur la ligne (ils sont dans l'infobulle).
         // À droite, le dessin du + s'arrête sur la marge du contenu du panneau.
         var rowLeft = Edge + 3f * S; // survol et clic dans le panneau, à 3 px de son contour
-        var stepPx = ImGui.GetFontSize() * 0.6f;
+        var stepPx = ImGui.GetFontSize() * 0.6f * IconScale;
         var plusLocal = MathF.Round(width - Inner - IconInkWidth(FontAwesomeIcon.Plus, stepPx) / 2f - small / 2f);
         var stepsLocal = plusLocal - gap - small; // bouton −, puis le + juste après
         var rowRight = automatic ? width - rowLeft : counter ? stepsLocal - gap : width - rowLeft;
@@ -450,9 +456,9 @@ internal sealed class HudWindow : Window, IDisposable
             // − et + contre la marge droite, visibles au survol de la ligne.
             var by = y + MathF.Round(axisLocal - small / 2f);
             ImGui.SetCursorPos(new Vector2(stepsLocal, by));
-            if (Step("##moins", FontAwesomeIcon.Minus, small, hovered) && entry.Set(entry.Count - 1)) plugin.Save();
+            if (Step("##moins", FontAwesomeIcon.Minus, small, hovered, stepPx) && entry.Set(entry.Count - 1)) plugin.Save();
             ImGui.SetCursorPos(new Vector2(plusLocal, by));
-            if (Step("##plus", FontAwesomeIcon.Plus, small, hovered) && entry.Set(entry.Count + 1)) plugin.Save();
+            if (Step("##plus", FontAwesomeIcon.Plus, small, hovered, stepPx) && entry.Set(entry.Count + 1)) plugin.Save();
         }
 
         if (clicked && !automatic)
@@ -463,7 +469,7 @@ internal sealed class HudWindow : Window, IDisposable
         }
     }
 
-    private bool Step(string id, FontAwesomeIcon icon, float size, bool show)
+    private bool Step(string id, FontAwesomeIcon icon, float size, bool show, float px)
     {
         var min = ImGui.GetCursorScreenPos();
         var clicked = ImGui.InvisibleButton(id, new Vector2(size, size));
@@ -471,7 +477,7 @@ internal sealed class HudWindow : Window, IDisposable
         var hovered = ImGui.IsItemHovered();
         var drawList = ImGui.GetWindowDrawList();
         drawList.AddRectFilled(min, min + new Vector2(size, size), Col(hovered ? Accent with { W = 0.30f } : new Vector4(1f, 1f, 1f, 0.08f)), 6f * S);
-        DrawIcon(drawList, icon, min + new Vector2(size, size) / 2f, hovered ? TextMain : TextDim, ImGui.GetFontSize() * 0.6f);
+        DrawIcon(drawList, icon, min + new Vector2(size, size) / 2f, hovered ? TextMain : TextDim, px);
         return clicked;
     }
 
