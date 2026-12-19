@@ -25,7 +25,6 @@ public sealed class Configuration : IPluginConfiguration
     public bool HudCollapsed { get; set; }
     public float HudOpacity { get; set; } = 0.78f;
     public float FontSize { get; set; } = 16f;
-    public float IconScale { get; set; } = 100f; // en pourcentage de la taille native
     public bool TextOutline { get; set; } = true;
     public float OutlineStrength { get; set; } = 0.90f;
     public bool HudBorder { get; set; } = true;

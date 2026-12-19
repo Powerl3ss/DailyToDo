@@ -36,7 +36,7 @@ Depuis la 0.1.1, l’identifiant `Powerl3ssDailyToDo` sépare la configuration d
 - Un objectif qui avance, à la main ou détecté en jeu, s’illumine un instant.
 - Le HUD n’affiche aucun chiffre : l’anneau de chaque ligne montre l’avancement, et les chiffres sont dans les infobulles (au même style que BetterChat). Au survol d’une ligne : progression, renouvellement et aide des clics. Au survol d’une catégorie : le temps avant le renouvellement et son heure locale.
 
-Le HUD s’efface pendant les cinématiques et les chargements, et au choix en combat ou en instance. Catégories (séparateurs « Chaque jour », « Chaque semaine »…), opacité du fond, contour du HUD, taille du texte, taille des icônes, contour du texte et son intensité, et couleur d’accent se règlent dans **Affichage du HUD**. **Replacer le HUD** le ramène à l’écran s’il s’est perdu.
+Le HUD s’efface pendant les cinématiques et les chargements, et au choix en combat ou en instance. Catégories (séparateurs « Chaque jour », « Chaque semaine »…), opacité du fond, contour du HUD, taille du texte, contour du texte et son intensité, et couleur d’accent se règlent dans **Affichage du HUD**. **Replacer le HUD** le ramène à l’écran s’il s’est perdu.
 
 ## Les objectifs
 

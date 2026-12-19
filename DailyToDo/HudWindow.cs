@@ -129,8 +129,8 @@ internal sealed class HudWindow : Window, IDisposable
         return font.Available ? font : null;
     }
 
-    /// <summary>Taille des icônes réglée par le joueur, de 60 à 160 % de leur taille native.</summary>
-    private float IconScale => Math.Clamp(Cfg.IconScale, 60f, 160f) / 100f;
+    /// <summary>Taille des icônes de l'en-tête et des boutons − et + : 90 % de leur taille native, la même dans tous les plugins.</summary>
+    private const float IconScale = 0.9f;
 
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
     private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
@@ -183,9 +183,8 @@ internal sealed class HudWindow : Window, IDisposable
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        // Icônes à la taille réglée (100 % = taille native). Boutons et écart identiques à la barre d'onglets de
-        // BetterChat : la hauteur d'une ligne plus 8 px (agrandie avec les icônes), 2 px entre deux boutons, et un
-        // en-tête de 6 px plus haut que les boutons.
+        // Icônes à 90 % de leur taille native. Boutons et écart identiques à la barre d'onglets de BetterChat : la
+        // hauteur d'une ligne plus 8 px, 2 px entre deux boutons, et un en-tête de 6 px plus haut que les boutons.
         var iconPx = MathF.Round(NativeIconPx() * IconScale);
         var button = MathF.Round(lineH * MathF.Max(1f, IconScale) + 8f * S);
         var buttonGap = 2f * S;
