@@ -258,7 +258,7 @@ public static class Tip
             ImGui.GetWindowDrawList().AddText(ImGui.GetFont(), drawSize, pos, ImGui.GetColorU32(iconColor), glyph);
         }
 
-        ImGui.SameLine(0, 6f * S);
+        Bar(textMiddle);
         if (color is { } c)
             ImGui.TextColored(c, text);
         else
@@ -282,8 +282,26 @@ public static class Tip
         ImGui.GetWindowDrawList().AddCircleFilled(new Vector2(MathF.Round(start.X + MarkAxis), MathF.Round(start.Y + CapMiddle())),
                                                   radius, ImGui.GetColorU32(color));
 
-        ImGui.SameLine(0, 6f * S);
+        Bar(start.Y + CapMiddle());
         ImGui.TextColored(color, text);
+    }
+
+    /// <summary>
+    /// Trait vertical « | » entre la colonne des icônes et le texte, centré sur le milieu des majuscules et un peu plus
+    /// haut qu'elles, comme le caractère. Il est tracé plutôt qu'écrit : un trait d'un pixel net, à la même place sur
+    /// chaque ligne quelle que soit l'icône.
+    /// </summary>
+    private static void Bar(float middle)
+    {
+        ImGui.SameLine(0, 4f * S);
+        var x = MathF.Round(ImGui.GetCursorScreenPos().X) + 0.5f;
+        var (min, max) = GlyphInk('E', ImGui.GetFontSize());
+        var half = MathF.Round(MathF.Max(max.Y - min.Y, ImGui.GetTextLineHeight() * 0.6f) * 0.75f);
+        var y = MathF.Round(middle);
+        ImGui.GetWindowDrawList().AddLine(new Vector2(x, y - half), new Vector2(x, y + half),
+                                          ImGui.GetColorU32(Dim with { W = Dim.W * 0.6f }), 1f);
+        ImGui.Dummy(new Vector2(1f, ImGui.GetTextLineHeight()));
+        ImGui.SameLine(0, 6f * S);
     }
 
     // La colonne des icônes et des points : assez large pour la plus grande icône utilisée.
