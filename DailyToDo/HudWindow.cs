@@ -222,12 +222,13 @@ internal sealed class HudWindow : Window, IDisposable
             plugin.Save();
         }
 
-        // Titre sur la marge gauche, puis, si l'option est active, une pastille d'état sans chiffre : « En cours » ou « Terminé ».
+        // Titre aligné sur le contenu du panneau, puis, si l'option est active, une pastille d'état sans chiffre : « En cours » ou « Terminé ».
         // L'espace libre de l'en-tête sert à déplacer le HUD.
         var textY = origin.Y + textLocal;
         drawList.PushClipRect(origin, origin + new Vector2(x - 4f * S, headerH), true);
         const string title = "Objectifs";
-        var titleX = origin.X + Edge - InkLeft(title);
+        // Le titre commence là où commence le contenu du panneau (titres de catégorie, anneaux), comme dans BetterChat.
+        var titleX = origin.X + Inner - InkLeft(title);
         Text(drawList, new Vector2(titleX, textY), TextMain, title, Outline);
 
         var visible = agenda.Items.Where(e => !e.Hidden).ToList();
