@@ -222,14 +222,10 @@ internal sealed class HudWindow : Window, IDisposable
             plugin.Save();
         }
 
-        // Titre aligné sur le contenu du panneau, puis, si l'option est active, une pastille d'état sans chiffre : « En cours » ou « Terminé ».
-        // L'espace libre de l'en-tête sert à déplacer le HUD.
+        // Pas de titre : seule la pastille d'état, si l'option est active, « En cours » ou « Terminé », sans chiffre.
+        // Elle commence là où commence le contenu du panneau. L'espace libre de l'en-tête sert à déplacer le HUD.
         var textY = origin.Y + textLocal;
         drawList.PushClipRect(origin, origin + new Vector2(x - 4f * S, headerH), true);
-        const string title = "Objectifs";
-        // Le titre commence là où commence le contenu du panneau (titres de catégorie, anneaux), comme dans BetterChat.
-        var titleX = origin.X + Inner - InkLeft(title);
-        Text(drawList, new Vector2(titleX, textY), TextMain, title, Outline);
 
         var visible = agenda.Items.Where(e => !e.Hidden).ToList();
         if (Cfg.ShowStatus && visible.Count > 0)
@@ -241,7 +237,7 @@ internal sealed class HudWindow : Window, IDisposable
             var padX = MathF.Round(7f * S);
             var pillH = MathF.Round(lineH + 2f * S);
             var labelW = ImGui.CalcTextSize(label).X;
-            var pillMin = new Vector2(MathF.Round(titleX + ImGui.CalcTextSize(title).X + 8f * S), MathF.Round(origin.Y + axis - pillH / 2f));
+            var pillMin = new Vector2(MathF.Round(origin.X + Inner), MathF.Round(origin.Y + axis - pillH / 2f));
             var pillMax = pillMin + new Vector2(padX + dot * 2f + 5f * S + labelW + padX, pillH);
             drawList.AddRectFilled(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.07f)), pillH / 2f);
             drawList.AddRect(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), pillH / 2f, ImDrawFlags.None, 1f);
