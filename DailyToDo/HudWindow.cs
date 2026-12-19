@@ -511,13 +511,13 @@ internal sealed class HudWindow : Window, IDisposable
         }
         else
         {
-            // Une seule ligne : l'avancement, puis l'échéance (« 0/3・Renouvellement dans 20 h 20 »).
+            // Une seule ligne : l'avancement, puis l'échéance (« 0/3 · Renouvellement dans 20 h 20 »).
             string? due = null;
             if (entry.Id == Agenda.TreasureId && agenda.TreasureReady is { } ready && ready > now)
                 due = $"Nouvelle carte dans {Remaining(ready - now)}";
             else if (entry.Cycle != Cycle.Once)
                 due = $"Renouvellement dans {Remaining(Clock.Next(entry.Cycle, now) - now)}";
-            var suffix = due == null ? "" : $"・{due}";
+            var suffix = due == null ? "" : $" · {due}";
 
             if (entry.Done)
                 Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, $"Fait{suffix}");
