@@ -191,7 +191,7 @@ internal sealed class HudWindow : Window, IDisposable
         var buttonGap = 2f * S;
         var headerH = MathF.Round(MathF.Max(lineH + 14f * S, button + 6f * S));
 
-        // Axe de l'en-tête : le centre visuel du titre. Pastille, icônes et boutons se centrent dessus.
+        // Axe de l'en-tête : le centre visuel d'une ligne de texte. Les icônes et leurs boutons se centrent dessus.
         var textLocal = MathF.Floor((headerH - lineH) / 2f);
         var axis = textLocal + CapMiddle();
 
@@ -222,30 +222,7 @@ internal sealed class HudWindow : Window, IDisposable
             plugin.Save();
         }
 
-        // Pas de titre : seule la pastille d'état, si l'option est active, « En cours » ou « Terminé », sans chiffre.
-        // Elle commence là où commence le contenu du panneau. L'espace libre de l'en-tête sert à déplacer le HUD.
-        var textY = origin.Y + textLocal;
-        drawList.PushClipRect(origin, origin + new Vector2(x - 4f * S, headerH), true);
-
-        var visible = agenda.Items.Where(e => !e.Hidden).ToList();
-        if (Cfg.ShowStatus && visible.Count > 0)
-        {
-            var done = visible.All(e => e.Done);
-            var label = done ? "Terminé" : "En cours";
-            var dotColor = done ? Success : Accent;
-            var dot = MathF.Max(2f, MathF.Round(3f * S));
-            var padX = MathF.Round(7f * S);
-            var pillH = MathF.Round(lineH + 2f * S);
-            var labelW = ImGui.CalcTextSize(label).X;
-            var pillMin = new Vector2(MathF.Round(origin.X + Inner), MathF.Round(origin.Y + axis - pillH / 2f));
-            var pillMax = pillMin + new Vector2(padX + dot * 2f + 5f * S + labelW + padX, pillH);
-            drawList.AddRectFilled(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.07f)), pillH / 2f);
-            drawList.AddRect(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), pillH / 2f, ImDrawFlags.None, 1f);
-            drawList.AddCircleFilled(new Vector2(pillMin.X + padX + dot, MathF.Round(origin.Y + axis)), dot, Col(dotColor), 16);
-            var labelX = pillMin.X + padX + dot * 2f + 5f * S;
-            Text(drawList, new Vector2(labelX - InkLeft(label), textY), TextDim, label, Outline);
-        }
-        drawList.PopClipRect();
+        // Ni titre ni pastille : l'en-tête ne porte que les icônes. Son espace libre sert à déplacer le HUD.
 
         return headerH;
     }
