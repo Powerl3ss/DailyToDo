@@ -68,7 +68,7 @@ Le plugin lit l’avancement dans les données que le jeu tient déjà à jour. 
 | Carte au trésor à récolter | Le message « Vous obtenez … » d’une carte au trésor pendant une récolte (même repère que DailyDuty). La carte suivante se récolte 18 heures plus tard : l’objectif se décoche tout seul à ce moment, et l’infobulle donne l’heure. |
 | Enclave de Doma | Les dons de la semaine face au plafond, après un passage dans l’enclave. |
 
-Tant que la détection est active, ces objectifs ne se cochent pas à la main (leur infobulle indique « Suivi automatique en jeu »). Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels. Les objectifs personnels restent toujours manuels, et les réinitialisations fonctionnent même sans détection.
+Tant que la détection est active, ces objectifs ne se cochent pas à la main (leur quantité est verrouillée dans les réglages). Pour corriger un compteur, désactive la détection le temps de la correction : ils redeviennent manuels. Les objectifs personnels restent toujours manuels, et les réinitialisations fonctionnent même sans détection.
 
 Aucune action de jeu n’est envoyée. La configuration est sauvegardée localement par Dalamud.
 
