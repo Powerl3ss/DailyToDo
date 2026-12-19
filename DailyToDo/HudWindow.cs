@@ -292,8 +292,7 @@ internal sealed class HudWindow : Window, IDisposable
                     using (Tip.Begin())
                     {
                         Tip.Title(Labels[(int)cycle]);
-                        Tip.Line(FontAwesomeIcon.Clock, Accent, $"Renouvellement dans {Remaining(next - now)}",
-                                 $"le {next.ToLocalTime():dd/MM} à {next.ToLocalTime():HH:mm}");
+                        Tip.Line(FontAwesomeIcon.Clock, Accent, $"Renouvellement dans {Remaining(next - now)}");
                     }
                 }
                 y += lineH + 3f * S;
@@ -497,33 +496,39 @@ internal sealed class HudWindow : Window, IDisposable
         using var tip = Tip.Begin();
         Tip.Title(entry.Title);
 
-        // Tout objectif accompli affiche la même coche « Fait », servants tous en mission compris.
         var retainers = automatic && entry.Id == Agenda.RetainersId;
-        if (entry.Done)
-            Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, "Fait");
-        else if (!retainers && entry.Goal > 1)
-            Tip.Line(FontAwesomeIcon.Tasks, Accent, $"{entry.Count}/{entry.Goal}", $"encore {entry.Goal - entry.Count}");
-        else if (!retainers)
-            Tip.Line(FontAwesomeIcon.Circle, Tip.Dim, "À faire");
         if (retainers)
-            RetainerLines(agenda, now, entry.Done);
-
-        if (entry.Id == Agenda.TreasureId && agenda.TreasureReady is { } ready && ready > now)
-            Tip.Line(FontAwesomeIcon.Clock, Tip.Dim, $"Nouvelle carte dans {Remaining(ready - now)}",
-                     $"le {ready.ToLocalTime():dd/MM} à {ready.ToLocalTime():HH:mm}");
-        else if (entry.Id == Agenda.TreasureId)
-            Tip.Line(FontAwesomeIcon.Map, Accent, "Une carte peut être récoltée", color: Tip.Dim);
-
-        if (entry.Cycle != Cycle.Once)
         {
-            var next = Clock.Next(entry.Cycle, now);
-            Tip.Line(FontAwesomeIcon.Clock, Tip.Dim, $"Renouvellement dans {Remaining(next - now)}",
-                     $"le {next.ToLocalTime():dd/MM} à {next.ToLocalTime():HH:mm}");
+            // Servants : la coche « Fait » quand tous sont en mission, une ligne par servant, l'échéance à part.
+            if (entry.Done)
+                Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, "Fait");
+            RetainerLines(agenda, now, entry.Done);
+            if (entry.Cycle != Cycle.Once)
+            {
+                var next = Clock.Next(entry.Cycle, now);
+                Tip.Line(FontAwesomeIcon.Clock, Tip.Dim, $"Renouvellement dans {Remaining(next - now)}");
+            }
+        }
+        else
+        {
+            // Une seule ligne : l'avancement, puis l'échéance (« 0/3・Renouvellement dans 20 h 20 »).
+            string? due = null;
+            if (entry.Id == Agenda.TreasureId && agenda.TreasureReady is { } ready && ready > now)
+                due = $"Nouvelle carte dans {Remaining(ready - now)}";
+            else if (entry.Cycle != Cycle.Once)
+                due = $"Renouvellement dans {Remaining(Clock.Next(entry.Cycle, now) - now)}";
+            var suffix = due == null ? "" : $"・{due}";
+
+            if (entry.Done)
+                Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, $"Fait{suffix}");
+            else if (entry.Goal > 1)
+                Tip.Line(FontAwesomeIcon.Tasks, Accent, $"{entry.Count}/{entry.Goal}{suffix}");
+            else
+                Tip.Line(FontAwesomeIcon.Circle, Tip.Dim, $"À faire{suffix}");
         }
 
-        if (automatic)
-            Tip.Line(FontAwesomeIcon.Magic, Accent, "Suivi automatique en jeu", color: Tip.Dim);
-        else
+        // Le suivi automatique n'est plus signalé ici : il se voit dans les réglages (quantité verrouillée).
+        if (!automatic)
         {
             Tip.Hint(entry.Done ? "Clic : remettre à zéro" : entry.Goal > 1 ? "Clic : ajouter une unité" : "Clic : valider");
             Tip.Hint("Clic droit : options");
