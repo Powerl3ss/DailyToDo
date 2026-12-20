@@ -513,55 +513,41 @@ internal sealed class SettingsDial : IDisposable
     private static void Segment(ImDrawListPtr dl, Vector2 center, float radius, float mid, float step,
                                 float heat, bool active, Vector4 tint, float s)
     {
-        const int round = 7;
-        int arc = step > 1f ? 32 : 18;
-        int last = arc + 2 * round;
-        Span<Vector2> outer = stackalloc Vector2[last + 1];
-        Span<Vector2> inner = stackalloc Vector2[last + 1];
+        // Secteur d'anneau à angles vifs : un arc extérieur, un arc intérieur, et deux bords parallèles au rayon,
+        // décalés du même écart des deux côtés. Aucun point en double : le contour lissé n'a ni pointe ni cran.
+        int arc = Math.Max(12, (int)MathF.Ceiling(step * radius / (4f * s)));
+        Span<Vector2> outer = stackalloc Vector2[arc + 1];
+        Span<Vector2> inner = stackalloc Vector2[arc + 1];
         float start = mid - step * .5f;
-        float end = mid + step * .5f;
         float outside = Outer * radius;
         float inside = Inner * radius;
-        float corner = Corner * radius;
         float gap = Gutter * radius;
-        float da = MathF.Asin((gap + corner) / outside);
-        float db = MathF.Asin((gap + corner) / inside);
+        float da = MathF.Asin(gap / outside);
+        float db = MathF.Asin(gap / inside);
         for (int j = 0; j <= arc; j++)
         {
             float t = (float)j / arc;
-            outer[round + j] = center + Unit(start + da + t * (step - 2*da)) * outside;
-            inner[round + j] = center + Unit(start + db + t * (step - 2*db)) * inside;
-        }
-        for (int j = 0; j < round; j++)
-        {
-            float a = j * MathF.PI / (2 * round);
-            float cut = corner * (1 - MathF.Sin(a));
-            float offset = gap + corner * (1 - MathF.Cos(a));
-            float ro = outside - cut;
-            float ri = inside + cut;
-            float ao = MathF.Asin(offset / ro);
-            float ai = MathF.Asin(offset / ri);
-            outer[j] = center + Unit(start + ao) * ro;
-            outer[last-j] = center + Unit(end - ao) * ro;
-            inner[j] = center + Unit(start + ai) * ri;
-            inner[last-j] = center + Unit(end - ai) * ri;
+            outer[j] = center + Unit(start + da + t * (step - 2 * da)) * outside;
+            inner[j] = center + Unit(start + db + t * (step - 2 * db)) * inside;
         }
 
-        // À plat : carbone au repos, un voile clair au survol, plein clair (inversé) quand la rubrique est ouverte.
-        var fill = active ? Mist : Vector4.Lerp(Carbon with { W = .97f }, new Vector4(.16f, .16f, .17f, .97f), heat);
+        // À plat et opaque : carbone au repos, un peu plus clair au survol, plein clair quand la rubrique est ouverte.
+        var fill = active ? Mist : Vector4.Lerp(Carbon, new Vector4(.16f, .16f, .17f, 1f), heat);
+        var color = Ink(fill);
         var saved = dl.Flags;
         try
         {
-            // Le lissage est appliqué au contour, jamais aux jointures internes du ruban.
+            // Remplissage sans lissage (les jointures internes du ruban resteraient visibles)…
             dl.Flags &= ~ImDrawListFlags.AntiAliasedFill;
-            for (int j = 0; j < last; j++)
-                dl.AddQuadFilled(outer[j], outer[j+1], inner[j+1], inner[j], Ink(fill));
+            for (int j = 0; j < arc; j++)
+                dl.AddQuadFilled(outer[j], outer[j + 1], inner[j + 1], inner[j], color);
         }
         finally { dl.Flags = saved; }
 
-        for (int j = 0; j <= last; j++) dl.PathLineTo(outer[j]);
-        for (int j = last; j >= 0; j--) dl.PathLineTo(inner[j]);
-        dl.PathStroke(Ink(active ? Mist : Rule with { W = .18f + heat * .3f }), ImDrawFlags.Closed, 1f);
+        // …puis le contour lissé, de la couleur du remplissage : les bords sont nets, sans marches d'escalier.
+        for (int j = 0; j <= arc; j++) dl.PathLineTo(outer[j]);
+        for (int j = arc; j >= 0; j--) dl.PathLineTo(inner[j]);
+        dl.PathStroke(color, ImDrawFlags.Closed, 1f);
     }
 
     private void DrawWheel(Vector2 c, float r, float angle, int selected, Vector4 tint, float s, int over, bool hub)
