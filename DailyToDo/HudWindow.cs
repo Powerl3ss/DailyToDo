@@ -173,14 +173,17 @@ internal sealed class HudWindow : Window, IDisposable
         var iconPx = MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
         var rule = Col(Tip.Rule);
 
-        var x = width - cell;
+        // Le contour du HUD occupe la première ligne et la dernière colonne de pixels : les cases commencent juste
+        // à l'intérieur, pour que chaque icône soit au centre exact de la case qu'on voit.
+        var b = Cfg.HudBorder ? 1f : 0f;
+        var x = width - b - cell;
         void Cell(string id, FontAwesomeIcon icon, bool active, Action action)
         {
-            ImGui.SetCursorPos(new Vector2(x, 0f));
+            ImGui.SetCursorPos(new Vector2(x, b));
             if (IconButton(id, icon, cell, Accent, active, brightIdle: Cfg.TextOutline, px: iconPx))
                 action();
             // Filet vertical à gauche de chaque case.
-            drawList.AddRectFilled(origin + new Vector2(x - 1f, 0f), origin + new Vector2(x, cell), rule);
+            drawList.AddRectFilled(origin + new Vector2(x - 1f, b), origin + new Vector2(x, b + cell), rule);
             x -= cell + 1f;
         }
 
@@ -192,8 +195,8 @@ internal sealed class HudWindow : Window, IDisposable
 
         // Filet sous l'en-tête, sur toute la largeur (sauf HUD replié : le cadre suffit).
         if (!Cfg.HudCollapsed)
-            drawList.AddRectFilled(origin + new Vector2(0f, cell), origin + new Vector2(width, cell + 1f), rule);
-        return cell + 1f;
+            drawList.AddRectFilled(origin + new Vector2(0f, b + cell), origin + new Vector2(width, b + cell + 1f), rule);
+        return b + cell + 1f;
     }
 
     private float DrawBody(Agenda agenda, DateTimeOffset now, float y)
