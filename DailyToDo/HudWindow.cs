@@ -30,10 +30,8 @@ internal sealed class HudWindow : Window, IDisposable
 
     private readonly Plugin plugin;
     private Configuration Cfg => plugin.Config;
-    private Vector4 Accent => Cfg.AccentColor with { W = 1f };
+    private static Vector4 Accent => Tip.Mist;
 
-    private IFontHandle? font;
-    private float fontPx;
     private IDisposable? windowStyle;
     private IDisposable? windowColors;
 
@@ -53,7 +51,7 @@ internal sealed class HudWindow : Window, IDisposable
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
-    public void Dispose() => font?.Dispose();
+    public void Dispose() { }
 
     internal void ResetPosition() => resetPosition = true;
 
@@ -92,21 +90,21 @@ internal sealed class HudWindow : Window, IDisposable
             : new WindowSizeConstraints { MinimumSize = new Vector2(MinWidth, 40f), MaximumSize = new Vector2(MaxWidth, 2000f) };
 
         var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
+        // Angles droits et filet d'un pixel : le HUD est une petite vitrine carbone posée sur le décor.
         windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero)
-                            .Push(ImGuiStyleVar.WindowRounding, 12f * S)
+                            .Push(ImGuiStyleVar.WindowRounding, 0f)
                             .Push(ImGuiStyleVar.WindowBorderSize, Cfg.HudBorder ? 1f : 0f)
                             .Push(ImGuiStyleVar.WindowMinSize, new Vector2(40f, 20f) * S)
-                            .Push(ImGuiStyleVar.PopupRounding, 8f * S);
+                            .Push(ImGuiStyleVar.PopupRounding, 0f);
         windowColors = ImRaii.PushColor(ImGuiCol.WindowBg, WindowBg with { W = opacity })
-                             // Fin contour clair, comme le chat de BetterChat. Il reste visible même sans fond.
-                             .Push(ImGuiCol.Border, new Vector4(1f, 1f, 1f, 0.12f))
+                             .Push(ImGuiCol.Border, Tip.Rule)
                              .Push(ImGuiCol.PopupBg, PopupBg)
-                             .Push(ImGuiCol.Header, Accent with { W = 0.18f })
-                             .Push(ImGuiCol.HeaderHovered, Accent with { W = 0.28f })
-                             .Push(ImGuiCol.HeaderActive, Accent with { W = 0.38f })
-                             .Push(ImGuiCol.ResizeGrip, new Vector4(1f, 1f, 1f, 0.06f))
-                             .Push(ImGuiCol.ResizeGripHovered, Accent with { W = 0.5f })
-                             .Push(ImGuiCol.ResizeGripActive, Accent with { W = 0.8f });
+                             .Push(ImGuiCol.Header, Hover)
+                             .Push(ImGuiCol.HeaderHovered, Hover)
+                             .Push(ImGuiCol.HeaderActive, Hover)
+                             .Push(ImGuiCol.ResizeGrip, Tip.Mist with { W = 0.06f })
+                             .Push(ImGuiCol.ResizeGripHovered, Tip.Mist with { W = 0.4f })
+                             .Push(ImGuiCol.ResizeGripActive, Tip.Mist with { W = 0.7f });
     }
 
     public override void PostDraw()
@@ -117,17 +115,8 @@ internal sealed class HudWindow : Window, IDisposable
         windowStyle = null;
     }
 
-    private IFontHandle? Font()
-    {
-        var px = MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f));
-        if (font == null || Math.Abs(px - fontPx) > 0.1f)
-        {
-            font?.Dispose();
-            fontPx = px;
-            font = Plugin.Pi.UiBuilder.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk => tk.AddDalamudDefaultFont(px)));
-        }
-        return font.Available ? font : null;
-    }
+    /// <summary>Inter fine à la taille choisie : le texte du HUD, de ses infobulles et de ses menus.</summary>
+    private IFontHandle? Font() => Tip.Fonts.Get(false, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
 
     /// <summary>Taille des icônes de l'en-tête et des boutons − et + : 90 % de leur taille native, la même dans tous les plugins.</summary>
     private const float IconScale = 0.9f;
@@ -141,9 +130,6 @@ internal sealed class HudWindow : Window, IDisposable
         if (agenda == null) return;
         var now = DateTimeOffset.UtcNow;
         if (agenda.Refresh(now)) plugin.Save();
-
-        // La fenêtre n'a pas de marges, mais ses infobulles et ses menus en ont besoin.
-        using var popupPadding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(10f, 8f) * S);
 
         var handle = Font();
         using (handle != null ? handle.Push() : null)
@@ -160,70 +146,54 @@ internal sealed class HudWindow : Window, IDisposable
         ImGui.Dummy(Vector2.One);
     }
 
-    /// <summary>Marge de la fenêtre : titre de l'en-tête, icônes de droite et bords du panneau des objectifs.</summary>
-    private static float Edge => 10f * S;
+    /// <summary>Une mesure pensée pour un texte de 13 px, à l'échelle du texte du HUD.</summary>
+    private static float U(float value) => Tip.U(value);
 
-    /// <summary>Marge du contenu dans le panneau : titres de catégorie, anneaux et boutons − et +.</summary>
-    private static float Inner => Edge + 8f * S;
+    /// <summary>Marge du contenu : titres de catégorie, cases et boutons − et +.</summary>
+    private static float Inner => U(12f);
 
-    /// <summary>Rayon des anneaux des lignes.</summary>
-    private static float RingRadius => MathF.Round(ImGui.GetTextLineHeight() * 0.40f);
-
-    /// <summary>Colonne des anneaux, au début du panneau, chacun centré dedans.</summary>
-    private static float MarkColumn => RingRadius * 2f + 2f * S;
+    /// <summary>Côté des cases carrées des lignes.</summary>
+    private static float MarkSize => MathF.Round(ImGui.GetFontSize() * 0.72f);
 
     /// <summary>Début du dessin des noms d'objectifs, depuis le bord gauche du HUD.</summary>
-    private static float TextColumn => Inner + MarkColumn + 9f * S;
+    private static float TextColumn => Inner + MarkSize + U(10f);
 
-    private float panelBottom; // bas du panneau à l'image précédente, pour dessiner son fond avant son contenu
-
+    /// <summary>
+    /// En-tête : une rangée de cases carrées collées au bord droit, séparées par des filets verticaux, et un filet sous
+    /// toute la largeur. De droite à gauche : réglages, masquer, verrou (inversé quand il est mis), repli. L'espace
+    /// libre à gauche sert à déplacer le HUD.
+    /// </summary>
     private float DrawHeader(Agenda agenda)
     {
         var drawList = ImGui.GetWindowDrawList();
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        // Icônes à 90 % de leur taille native. Boutons et écart identiques à la barre d'onglets de BetterChat : la
-        // hauteur d'une ligne plus 8 px, 2 px entre deux boutons, et un en-tête de 6 px plus haut que les boutons.
-        var iconPx = MathF.Round(NativeIconPx() * IconScale);
-        var button = MathF.Round(lineH * MathF.Max(1f, IconScale) + 8f * S);
-        var buttonGap = 2f * S;
-        var headerH = MathF.Round(MathF.Max(lineH + 14f * S, button + 6f * S));
+        var cell = MathF.Round(lineH + U(14f));
+        var iconPx = MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
+        var rule = Col(Tip.Rule);
 
-        // Axe de l'en-tête : le centre visuel d'une ligne de texte. Les icônes et leurs boutons se centrent dessus.
-        var textLocal = MathF.Floor((headerH - lineH) / 2f);
-        var axis = textLocal + CapMiddle();
-
-        // Icônes sans fond au repos, espacées comme dans BetterChat : de droite à gauche réglages, masquer, verrou,
-        // repli. Le dessin de la roue s'arrête sur la marge, comme le panneau en dessous.
-        var buttonY = MathF.Round(axis - button / 2f);
-        var x = MathF.Round(width - Edge - IconInkWidth(FontAwesomeIcon.Cog, iconPx) / 2f - button / 2f);
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
-            plugin.ToggleSettings();
-        x -= button + buttonGap;
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
-            plugin.ToggleHud();
-        x -= button + buttonGap;
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline, px: iconPx))
+        var x = width - cell;
+        void Cell(string id, FontAwesomeIcon icon, bool active, Action action)
         {
-            Cfg.HudLocked = !Cfg.HudLocked;
-            plugin.Save();
-        }
-        x -= button + buttonGap;
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
-                       brightIdle: Cfg.TextOutline, px: iconPx))
-        {
-            Cfg.HudCollapsed = !Cfg.HudCollapsed;
-            plugin.Save();
+            ImGui.SetCursorPos(new Vector2(x, 0f));
+            if (IconButton(id, icon, cell, Accent, active, brightIdle: Cfg.TextOutline, px: iconPx))
+                action();
+            // Filet vertical à gauche de chaque case.
+            drawList.AddRectFilled(origin + new Vector2(x - 1f, 0f), origin + new Vector2(x, cell), rule);
+            x -= cell + 1f;
         }
 
-        // Ni titre ni pastille : l'en-tête ne porte que les icônes. Son espace libre sert à déplacer le HUD.
+        Cell("##reglages", FontAwesomeIcon.Cog, false, plugin.ToggleSettings);
+        Cell("##masquer", FontAwesomeIcon.EyeSlash, false, plugin.ToggleHud);
+        Cell("##verrou", FontAwesomeIcon.Thumbtack, Cfg.HudLocked, () => { Cfg.HudLocked = !Cfg.HudLocked; plugin.Save(); });
+        Cell("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, false,
+             () => { Cfg.HudCollapsed = !Cfg.HudCollapsed; plugin.Save(); });
 
-        return headerH;
+        // Filet sous l'en-tête, sur toute la largeur (sauf HUD replié : le cadre suffit).
+        if (!Cfg.HudCollapsed)
+            drawList.AddRectFilled(origin + new Vector2(0f, cell), origin + new Vector2(width, cell + 1f), rule);
+        return cell + 1f;
     }
 
     private float DrawBody(Agenda agenda, DateTimeOffset now, float y)
@@ -231,7 +201,7 @@ internal sealed class HudWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        var rowH = MathF.Round(lineH + 9f * S);
+        var rowH = MathF.Round(lineH + U(9f));
         var limit = ImGuiHelpers.MainViewport.Size.Y * 0.8f - rowH * 2f;
         var outline = Outline;
         var hiddenRows = 0;
@@ -246,24 +216,10 @@ internal sealed class HudWindow : Window, IDisposable
         if (groups.Count == 0 && visible.Count > 0)
         {
             // Tout est fait et les tâches terminées sont masquées : le HUD se réduit à son en-tête.
-            panelBottom = 0f;
             return y;
         }
 
-        // Panneau encadré qui regroupe la liste, entre les marges de la fenêtre. Son fond suit l'opacité réglée
-        // (il disparaît avec un HUD transparent) ; son contour suit l'option « Contour du HUD ». Il est dessiné
-        // avec la hauteur de l'image précédente, avant son contenu.
-        var panelTop = y;
-        if (panelBottom > panelTop)
-        {
-            var pMin = origin + new Vector2(Edge, panelTop);
-            var pMax = origin + new Vector2(width - Edge, panelBottom);
-            var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
-            drawList.AddRectFilled(pMin, pMax, Col(new Vector4(1f, 1f, 1f, 0.045f * opacity)), 8f * S);
-            if (Cfg.HudBorder)
-                drawList.AddRect(pMin, pMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), 8f * S, ImDrawFlags.None, 1f);
-        }
-        y += 4f * S;
+        y += U(4f);
         var first = true;
 
         foreach (var (cycle, rows) in groups)
@@ -275,26 +231,27 @@ internal sealed class HudWindow : Window, IDisposable
                 continue;
             }
 
-            // Titre du rythme, discret, sauf si les catégories sont masquées.
+            // Titre du rythme, en petites lettres grises, sauf si les catégories sont masquées.
             if (Cfg.ShowCategories)
             {
-                y += first ? 3f * S : 7f * S;
+                y += first ? U(4f) : U(10f);
                 ImGui.SetCursorPos(new Vector2(0f, y));
-                var labelText = Labels[(int)cycle].ToUpperInvariant();
+                var labelText = Labels[(int)cycle].ToLowerInvariant();
                 var labelPos = ImGui.GetCursorScreenPos() + new Vector2(Inner, 0f);
-                Text(drawList, labelPos - new Vector2(InkLeft(labelText), 0f), TextDim, labelText, outline);
+                using (Tip.Fonts.Push(false, MathF.Round(ImGui.GetFontSize() * 0.85f)))
+                    Text(drawList, labelPos - new Vector2(InkLeft(labelText), 0f), TextDim, labelText, outline);
                 // L'échéance n'est plus écrite : elle s'affiche au survol du titre de la catégorie.
                 if (cycle != Cycle.Once && ImGui.IsWindowHovered() &&
-                    ImGui.IsMouseHoveringRect(labelPos - new Vector2(Inner - Edge, 0f), labelPos + new Vector2(width - Inner - Edge, lineH), true))
+                    ImGui.IsMouseHoveringRect(labelPos - new Vector2(Inner, 0f), labelPos + new Vector2(width - Inner, lineH), true))
                 {
                     var next = Clock.Next(cycle, now);
                     using (Tip.Begin())
                     {
                         Tip.Title(Labels[(int)cycle]);
-                        Tip.Line(FontAwesomeIcon.Clock, Accent, $"Renouvellement dans {Remaining(next - now)}");
+                        Tip.Line(FontAwesomeIcon.Clock, Tip.Dim, $"Renouvellement dans {Remaining(next - now)}");
                     }
                 }
-                y += lineH + 3f * S;
+                y += MathF.Round(lineH * 0.85f) + U(2f);
             }
             first = false;
 
@@ -314,28 +271,26 @@ internal sealed class HudWindow : Window, IDisposable
 
         if (hiddenRows > 0)
         {
-            ImGui.SetCursorPos(new Vector2(0f, y + 2f * S));
+            ImGui.SetCursorPos(new Vector2(0f, y + U(2f)));
             var more = hiddenRows == 1 ? "et 1 autre objectif" : $"et {hiddenRows} autres objectifs";
             Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Inner - InkLeft(more), 0f), TextDim, more, outline);
-            y += lineH + 4f * S;
+            y += lineH + U(4f);
         }
 
         if (visible.Count == 0)
         {
-            y += 4f * S;
+            y += U(4f);
             ImGui.SetCursorPos(new Vector2(0f, y));
             const string empty = "Aucun objectif affiché.";
             Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Inner - InkLeft(empty), 0f), TextDim, empty, outline);
-            y += lineH + 6f * S;
+            y += lineH + U(6f);
             ImGui.SetCursorPos(new Vector2(Inner, y));
             if (Button("##gerer", "Gérer les objectifs", Accent))
                 plugin.OpenSettings(true);
-            y += ImGui.GetFrameHeight() + 4f * S;
+            y += ImGui.GetFrameHeight() + U(4f);
         }
 
-        // Bas du panneau, puis la marge de la fenêtre.
-        panelBottom = y + 4f * S;
-        return panelBottom + Edge;
+        return y + U(8f);
     }
 
     private void DrawRow(Entry entry, bool automatic, float y, float width, float rowH, double time, float outline)
@@ -343,27 +298,22 @@ internal sealed class HudWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var lineH = ImGui.GetTextLineHeight();
         var counter = entry.Goal > 1;
-        var rowSmall = MathF.Round(lineH + 2f * S);
-        var small = MathF.Min(MathF.Round(rowSmall * MathF.Max(1f, IconScale)), rowH); // boutons − et +
-        var gap = 4f * S;
+        var small = MathF.Min(MathF.Round(lineH + U(2f)), rowH); // cases − et +
+        var gap = U(4f);
 
-        // Axe de la ligne : le centre visuel du nom. L'anneau et les boutons − et + se centrent dessus.
+        // Axe de la ligne : le centre visuel du nom. La case et les boutons − et + se centrent dessus.
         var textLocal = MathF.Floor((rowH - lineH) / 2f);
         var axisLocal = textLocal + CapMiddle();
 
-        // Positions dans la fenêtre : ni chiffre ni icône de suivi sur la ligne (ils sont dans l'infobulle).
-        // À droite, le dessin du + s'arrête sur la marge du contenu du panneau.
-        var rowLeft = Edge + 3f * S; // survol et clic dans le panneau, à 3 px de son contour
-        var stepPx = ImGui.GetFontSize() * 0.6f * IconScale;
-        var plusLocal = MathF.Round(width - Inner - IconInkWidth(FontAwesomeIcon.Plus, stepPx) / 2f - small / 2f);
-        var stepsLocal = plusLocal - gap - small; // bouton −, puis le + juste après
-        var rowRight = automatic ? width - rowLeft : counter ? stepsLocal - gap : width - rowLeft;
+        // − et + collés à la marge droite ; la zone cliquable de la ligne s'arrête avant eux.
+        var plusLocal = MathF.Round(width - Inner - small);
+        var stepsLocal = plusLocal - gap - small;
+        var rowRight = automatic || !counter ? width : stepsLocal - gap;
 
-        // Zone cliquable de la ligne, sans les boutons − et + (ils ne doivent pas se chevaucher).
-        ImGui.SetCursorPos(new Vector2(rowLeft, y));
+        ImGui.SetCursorPos(new Vector2(0f, y));
         var min = ImGui.GetCursorScreenPos();
-        var origin = min - new Vector2(rowLeft, 0f);
-        var clicked = ImGui.InvisibleButton("##ligne", new Vector2(MathF.Max(10f, rowRight - rowLeft), rowH));
+        var origin = min;
+        var clicked = ImGui.InvisibleButton("##ligne", new Vector2(MathF.Max(10f, rowRight), rowH));
         var rowHovered = ImGui.IsItemHovered();
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
@@ -372,10 +322,10 @@ internal sealed class HudWindow : Window, IDisposable
             openMenu = true;
         }
 
-        var fullMax = origin + new Vector2(width - rowLeft, rowH);
+        var fullMax = origin + new Vector2(width, rowH);
         var hovered = ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(min, fullMax, true);
 
-        // Un objectif qui avance (à la main ou détecté en jeu) s'illumine un instant.
+        // Un objectif qui avance (à la main ou détecté en jeu) s'éclaire un instant.
         if (lastCounts.TryGetValue(entry.Id, out var last) && entry.Count > last)
             flashes[entry.Id] = time;
         lastCounts[entry.Id] = entry.Count;
@@ -383,45 +333,33 @@ internal sealed class HudWindow : Window, IDisposable
         {
             var age = (float)(time - at);
             if (age < 1.2f)
-                drawList.AddRectFilled(min, fullMax, Col(Accent with { W = 0.22f * (1f - age / 1.2f) }), 5f * S);
+                drawList.AddRectFilled(min, fullMax, Col(Tip.Mist with { W = 0.14f * (1f - age / 1.2f) }));
             else
                 flashes.Remove(entry.Id);
         }
         if (hovered && !automatic)
-            drawList.AddRectFilled(min, fullMax, Col(Hover), 5f * S);
+            drawList.AddRectFilled(min, fullMax, Col(Hover));
 
-        // Case ronde : anneau vide, anneau de progression, ou pastille cochée.
-        var radius = RingRadius;
-        var center = new Vector2(MathF.Round(origin.X + Inner + MarkColumn / 2f), MathF.Round(min.Y + axisLocal));
-        var thickness = MathF.Max(1.5f, 2f * S);
-        var progress = Animate(ImGui.GetID("##anneau"), (float)entry.Count / entry.Goal, 14f);
-        if (entry.Done)
-        {
-            drawList.AddCircleFilled(center, radius + thickness / 2f, Col(Accent), 32);
-            Check(drawList, center, radius * 1.05f, Ink(Accent), thickness);
-        }
-        else
-        {
-            var track = rowHovered && !automatic ? Accent with { W = 0.55f } : new Vector4(1f, 1f, 1f, 0.28f);
-            Ring(drawList, center, radius, progress, track, Accent, thickness);
-        }
+        // Case carrée : cadre, remplissage selon l'avancement, pleine une fois faite, ambre si elle attend une action.
+        var center = new Vector2(origin.X + Inner + MarkSize / 2f, MathF.Round(min.Y + axisLocal));
+        var progress = Animate(ImGui.GetID("##case"), (float)entry.Count / entry.Goal, 14f);
+        Mark(drawList, center, MarkSize, progress, entry.Done, Alert(entry), rowHovered && !automatic);
 
-        // Titre, raccourci si besoin, barré une fois fait.
+        // Titre, raccourci si besoin, gris et barré une fois fait.
         var textX = origin.X + TextColumn;
         var textY = min.Y + textLocal;
         var maxText = origin.X + (counter && !automatic ? stepsLocal - gap : width - Inner) - textX;
         var inkLeft = InkLeft(entry.Title);
         var title = Fit(entry.Title, maxText + inkLeft);
-        var textColor = entry.Done ? TextDim with { W = 0.8f } : TextMain;
+        var textColor = entry.Done ? TextDim : TextMain;
         Text(drawList, new Vector2(textX - inkLeft, textY), textColor, title, outline);
         if (entry.Done)
         {
             // Trait barrant à mi-hauteur des minuscules, du début à la fin du dessin du texte.
-            var strike = MathF.Max(1f, MathF.Round(S));
-            var strikeY = MathF.Round(textY + LowerMiddle() - strike / 2f);
+            var strikeY = MathF.Round(textY + LowerMiddle());
             drawList.AddRectFilled(new Vector2(textX, strikeY),
-                                   new Vector2(textX - inkLeft + ImGui.CalcTextSize(title).X, strikeY + strike),
-                                   Col(TextDim with { W = 0.7f }));
+                                   new Vector2(textX - inkLeft + ImGui.CalcTextSize(title).X, strikeY + 1f),
+                                   Col(TextDim));
         }
         if (rowHovered)
             RowTooltip(entry, automatic);
@@ -430,6 +368,7 @@ internal sealed class HudWindow : Window, IDisposable
         {
             // − et + contre la marge droite, visibles au survol de la ligne.
             var by = y + MathF.Round(axisLocal - small / 2f);
+            var stepPx = MathF.Round(ImGui.GetFontSize() * 0.6f);
             ImGui.SetCursorPos(new Vector2(stepsLocal, by));
             if (Step("##moins", FontAwesomeIcon.Minus, small, hovered, stepPx) && entry.Set(entry.Count - 1)) plugin.Save();
             ImGui.SetCursorPos(new Vector2(plusLocal, by));
@@ -444,15 +383,29 @@ internal sealed class HudWindow : Window, IDisposable
         }
     }
 
-    private bool Step(string id, FontAwesomeIcon icon, float size, bool show, float px)
+    /// <summary>Un objectif qui attend une action précise : un servant revenu ou sans mission.</summary>
+    private bool Alert(Entry entry)
+    {
+        var agenda = plugin.Current;
+        if (agenda == null || entry.Done || entry.Id != Agenda.RetainersId) return false;
+        var now = DateTimeOffset.UtcNow;
+        return agenda.Retainers.Any(r => r.StatusAt(now) != RetainerStatus.Busy);
+    }
+
+    /// <summary>Case − ou + : un filet, inversée au survol.</summary>
+    private static bool Step(string id, FontAwesomeIcon icon, float size, bool show, float px)
     {
         var min = ImGui.GetCursorScreenPos();
         var clicked = ImGui.InvisibleButton(id, new Vector2(size, size));
         if (!show && !ImGui.IsItemHovered()) return false;
         var hovered = ImGui.IsItemHovered();
         var drawList = ImGui.GetWindowDrawList();
-        drawList.AddRectFilled(min, min + new Vector2(size, size), Col(hovered ? Accent with { W = 0.30f } : new Vector4(1f, 1f, 1f, 0.08f)), 6f * S);
-        DrawIcon(drawList, icon, min + new Vector2(size, size) / 2f, hovered ? TextMain : TextDim, px);
+        var max = min + new Vector2(size, size);
+        if (hovered)
+            drawList.AddRectFilled(min, max, Col(Tip.Mist));
+        else
+            drawList.AddRect(min, max, Col(Tip.Rule), 0f, ImDrawFlags.None, 1f);
+        DrawIcon(drawList, icon, (min + max) / 2f, hovered ? Tip.Carbon : TextDim, px);
         return clicked;
     }
 
@@ -500,7 +453,7 @@ internal sealed class HudWindow : Window, IDisposable
         {
             // Servants : la coche « Fait » quand tous sont en mission, une ligne par servant, l'échéance à part.
             if (entry.Done)
-                Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, "Fait");
+                Tip.Line(FontAwesomeIcon.Check, Tip.Good, "Fait");
             RetainerLines(agenda, now, entry.Done);
             if (entry.Cycle != Cycle.Once)
             {
@@ -519,19 +472,14 @@ internal sealed class HudWindow : Window, IDisposable
             var suffix = due == null ? "" : $" · {due}";
 
             if (entry.Done)
-                Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, $"Fait{suffix}");
+                Tip.Line(FontAwesomeIcon.Check, Tip.Good, $"Fait{suffix}");
             else if (entry.Goal > 1)
-                Tip.Line(FontAwesomeIcon.Tasks, Accent, $"{entry.Count}/{entry.Goal}{suffix}");
+                Tip.Line(FontAwesomeIcon.Tasks, Tip.Dim, $"{entry.Count}/{entry.Goal}{suffix}");
             else
                 Tip.Line(FontAwesomeIcon.Circle, Tip.Dim, $"À faire{suffix}");
         }
 
-        // Le suivi automatique n'est plus signalé ici : il se voit dans les réglages (quantité verrouillée).
-        if (!automatic)
-        {
-            Tip.Hint(entry.Done ? "Clic : remettre à zéro" : entry.Goal > 1 ? "Clic : ajouter une unité" : "Clic : valider");
-            Tip.Hint("Clic droit : options");
-        }
+        // Ni suivi automatique ni aide des clics : l'infobulle ne donne que l'état de l'objectif.
     }
 
     /// <summary>Une ligne par servant : mission terminée, sans mission, ou en mission avec le temps restant.</summary>
@@ -546,17 +494,17 @@ internal sealed class HudWindow : Window, IDisposable
 
         var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
         if (!done)
-            Tip.Line(FontAwesomeIcon.Tasks, ready > 0 ? Tip.Accent : Tip.Dim, $"{ready}/{agenda.Retainers.Count}",
+            Tip.Line(FontAwesomeIcon.Tasks, ready > 0 ? Tip.Amber : Tip.Dim, $"{ready}/{agenda.Retainers.Count}",
                  ready == 0 ? "aucune mission terminée" : ready == 1 ? "mission terminée" : "missions terminées");
         foreach (var r in agenda.Retainers)
         {
             switch (r.StatusAt(now))
             {
                 case RetainerStatus.Ready:
-                    Tip.Line(FontAwesomeIcon.CheckCircle, Tip.Good, r.Name, "mission terminée");
+                    Tip.Line(FontAwesomeIcon.ExclamationTriangle, Tip.Amber, r.Name, "mission terminée");
                     break;
                 case RetainerStatus.Idle:
-                    Tip.Line(FontAwesomeIcon.PauseCircle, Tip.Warn, r.Name, "sans mission");
+                    Tip.Line(FontAwesomeIcon.ExclamationTriangle, Tip.Amber, r.Name, "sans mission");
                     break;
                 default:
                     Tip.Line(FontAwesomeIcon.HourglassHalf, Tip.Dim, r.Name,

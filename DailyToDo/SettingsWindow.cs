@@ -14,7 +14,7 @@ internal sealed class SettingsWindow : Window, IDisposable
 {
     private readonly Plugin plugin;
     private Configuration Cfg => plugin.Config;
-    private Vector4 Accent => Cfg.AccentColor with { W = 1f };
+    private static Vector4 Accent => Tip.Mist;
 
     private string title = "";
     private int goal = 1, cycle;
@@ -53,11 +53,14 @@ internal sealed class SettingsWindow : Window, IDisposable
     {
         Size = new Vector2(Powerl3ss.Settings.SettingsDial.Diameter(S));
         Flags = dial.Prepare(S);
-        windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowRounding, 12f * S)
+        windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowRounding, 0f)
                             .Push(ImGuiStyleVar.WindowPadding, Vector2.Zero)
-                            .Push(ImGuiStyleVar.FrameRounding, 7f * S)
-                            .Push(ImGuiStyleVar.GrabRounding, 7f * S)
-                            .Push(ImGuiStyleVar.PopupRounding, 8f * S)
+                            .Push(ImGuiStyleVar.FrameRounding, 0f)
+                            .Push(ImGuiStyleVar.GrabRounding, 0f)
+                            .Push(ImGuiStyleVar.PopupRounding, 0f)
+                            .Push(ImGuiStyleVar.ChildRounding, 0f)
+                            .Push(ImGuiStyleVar.ScrollbarRounding, 0f)
+                            .Push(ImGuiStyleVar.FrameBorderSize, 1f)
                             .Push(ImGuiStyleVar.FramePadding, new Vector2(9f, 5f) * S)
                             .Push(ImGuiStyleVar.ItemSpacing, new Vector2(8f, 8f) * S)
                             .Push(ImGuiStyleVar.ScrollbarSize, 8f * S);
@@ -73,20 +76,21 @@ internal sealed class SettingsWindow : Window, IDisposable
                              .Push(ImGuiCol.TextDisabled, TextDim)
                              .Push(ImGuiCol.FrameBg, InputBg)
                              .Push(ImGuiCol.FrameBgHovered, InputBgHover)
-                             .Push(ImGuiCol.FrameBgActive, Accent with { W = 0.30f })
+                             .Push(ImGuiCol.FrameBgActive, Tip.Mist with { W = 0.14f })
+                             .Push(ImGuiCol.Border, Tip.Rule)
                              .Push(ImGuiCol.Button, InputBg)
                              .Push(ImGuiCol.ButtonHovered, InputBgHover)
-                             .Push(ImGuiCol.ButtonActive, Accent with { W = 0.35f })
-                             .Push(ImGuiCol.Header, Accent with { W = 0.20f })
-                             .Push(ImGuiCol.HeaderHovered, Accent with { W = 0.30f })
-                             .Push(ImGuiCol.HeaderActive, Accent with { W = 0.40f })
-                             .Push(ImGuiCol.CheckMark, Accent)
-                             .Push(ImGuiCol.SliderGrab, Accent)
-                             .Push(ImGuiCol.SliderGrabActive, Vector4.Lerp(Accent, Vector4.One, 0.2f))
+                             .Push(ImGuiCol.ButtonActive, Tip.Mist with { W = 0.20f })
+                             .Push(ImGuiCol.Header, Tip.Mist with { W = 0.08f })
+                             .Push(ImGuiCol.HeaderHovered, Tip.Mist with { W = 0.12f })
+                             .Push(ImGuiCol.HeaderActive, Tip.Mist with { W = 0.18f })
+                             .Push(ImGuiCol.CheckMark, Tip.Mist)
+                             .Push(ImGuiCol.SliderGrab, Tip.Mist)
+                             .Push(ImGuiCol.SliderGrabActive, Tip.Mist)
                              .Push(ImGuiCol.ScrollbarBg, Vector4.Zero)
-                             .Push(ImGuiCol.ScrollbarGrab, new Vector4(1f, 1f, 1f, 0.14f))
-                             .Push(ImGuiCol.ScrollbarGrabHovered, new Vector4(1f, 1f, 1f, 0.24f))
-                             .Push(ImGuiCol.ScrollbarGrabActive, Accent with { W = 0.6f });
+                             .Push(ImGuiCol.ScrollbarGrab, Tip.Mist with { W = 0.14f })
+                             .Push(ImGuiCol.ScrollbarGrabHovered, Tip.Mist with { W = 0.24f })
+                             .Push(ImGuiCol.ScrollbarGrabActive, Tip.Mist with { W = 0.5f });
     }
 
     public override void PostDraw()
@@ -99,8 +103,10 @@ internal sealed class SettingsWindow : Window, IDisposable
 
     public override void Draw()
     {
-        if (!dial.Draw("DailyToDo", section, S, Accent, i => section = i, DrawSection))
-            IsOpen = false;
+        // Le contenu des rubriques est en Inter fine, comme le HUD ; la roue garde ses propres polices.
+        using (Tip.Fonts.Push(false, ImGui.GetFontSize()))
+            if (!dial.Draw("DailyToDo", section, S, Accent, i => section = i, DrawSection))
+                IsOpen = false;
     }
 
     private void DrawSection()
@@ -245,7 +251,7 @@ internal sealed class SettingsWindow : Window, IDisposable
         var max = min + new Vector2(width, height);
         ImGui.InvisibleButton("##quantiteFixe", new Vector2(width, height));
         var drawList = ImGui.GetWindowDrawList();
-        drawList.AddRectFilled(min, max, Col(InputBg with { W = 0.45f }), ImGui.GetStyle().FrameRounding);
+        drawList.AddRect(min, max, Col(Tip.Rule), 0f, ImDrawFlags.None, 1f);
         var padding = ImGui.GetStyle().FramePadding;
         var label = x.Id == Agenda.RetainersId ? "selon servants" : x.Goal.ToString();
         // Texte placé comme dans les champs voisins (marge du cadre), cadenas centré sur le centre visuel de ce texte
@@ -303,14 +309,6 @@ internal sealed class SettingsWindow : Window, IDisposable
                Cfg.TextOutline, v => Cfg.TextOutline = v);
         using (ImRaii.Disabled(!Cfg.TextOutline))
             Slider("Intensité du contour", null, Cfg.OutlineStrength, 0.1f, 1f, "%.2f", v => Cfg.OutlineStrength = v);
-        var color = Cfg.AccentColor;
-        if (ImGui.ColorEdit4("##accent", ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel | ImGuiColorEditFlags.NoAlpha))
-            Cfg.AccentColor = color with { W = 1f };
-        if (ImGui.IsItemDeactivatedAfterEdit())
-            plugin.Save();
-        ImGui.SameLine();
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted("Couleur d'accent");
 
         ImGui.Spacing();
         ImGui.TextWrapped("La réinitialisation inclut la visibilité et le passage des clics.");
@@ -322,7 +320,6 @@ internal sealed class SettingsWindow : Window, IDisposable
             Cfg.TextOutline = d.TextOutline;
             Cfg.OutlineStrength = d.OutlineStrength;
             Cfg.HudBorder = d.HudBorder;
-            Cfg.AccentColor = d.AccentColor;
             Cfg.ShowCategories = d.ShowCategories;
             Cfg.HideInCombat = d.HideInCombat;
             Cfg.HideInDuty = d.HideInDuty;
@@ -335,9 +332,11 @@ internal sealed class SettingsWindow : Window, IDisposable
 
     private void Section(string text)
     {
+        // Titre de rubrique : petites lettres grises, puis un filet.
         ImGui.Spacing();
-        ImGui.TextColored(Accent, text.ToUpperInvariant());
-        ImGui.Separator();
+        ImGui.TextColored(TextDim, text.ToLowerInvariant());
+        using (ImRaii.PushColor(ImGuiCol.Separator, Tip.Rule))
+            ImGui.Separator();
     }
 
     private void Toggle(string label, string? description, bool value, Action<bool> setter)

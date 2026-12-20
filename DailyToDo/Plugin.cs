@@ -72,7 +72,7 @@ public sealed class Plugin : IDalamudPlugin
 
         detector = new Detector();
         // Infobulles et menus au style commun de BetterChat, teintés de la couleur d'accent.
-        Tip.AccentProvider = () => Config.AccentColor;
+        Tip.Fonts.Init(Pi.UiBuilder.FontAtlas);
         hud = new HudWindow(this);
         settings = new SettingsWindow(this);
         windows.AddWindow(hud);
@@ -193,5 +193,6 @@ public sealed class Plugin : IDalamudPlugin
         windows.RemoveAllWindows();
         settings.Dispose();
         hud.Dispose();
+        Tip.Fonts.Dispose();
     }
 }
