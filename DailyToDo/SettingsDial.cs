@@ -59,12 +59,43 @@ internal sealed class SettingsDial : IDisposable
     {
         this.entries = entries;
         hover = new float[entries.Length];
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "seguisb.ttf");
+        fonts = new[]
+        {
+            BuildFont(atlas, path, 24f),
+            BuildFont(atlas, path, 20f),
+            BuildFont(atlas, path, 17f),
+            BuildFont(atlas, path, 14f),
+        };
     }
 
-    public void Dispose() { }
+    private readonly IFontHandle[] fonts;
 
-    // Tailles essayées pour le nom au centre du moyeu, de la plus grande à la plus petite : Inter normale.
-    private static readonly float[] LabelSizes = { 24f, 20f, 17f, 14f };
+    // Chaque taille est rastérisée par l'atlas de Dalamud, jamais redimensionnée au dessin.
+    private static IFontHandle BuildFont(IFontAtlas atlas, string path, float px) =>
+        atlas.NewDelegateFontHandle(e => e.OnPreBuild(tk =>
+        {
+            if (!File.Exists(path))
+            {
+                tk.AddDalamudDefaultFont(px);
+                return;
+            }
+
+            var config = new SafeFontConfig
+            {
+                SizePx = px,
+                GlyphRanges = new ushort[] { 0x20, 0xFF, 0 },
+                PixelSnapH = true,
+                OversampleH = 1,
+                OversampleV = 1,
+            };
+            tk.Font = tk.AddFontFromFile(path, config);
+        }));
+
+    public void Dispose()
+    {
+        foreach (var font in fonts) font.Dispose();
+    }
 
     // Mesurer l'encre plutôt que la hauteur de ligne, qui inclut des marges asymétriques.
     private static unsafe Vector4 Bounds(string text)
@@ -93,7 +124,7 @@ internal sealed class SettingsDial : IDisposable
     {
         float x = MathF.Round(center.X - (box.X + box.Z) * .5f);
         float y = MathF.Round(center.Y - (box.Y + box.W) * .5f);
-        ImGui.GetWindowDrawList().AddText(new Vector2(x, y), Ink(Mist), text);
+        ImGui.GetWindowDrawList().AddText(new Vector2(x, y), Ink(new Vector4(.12f, .13f, .16f, 1)), text);
     }
 
     private static bool Fits(float width, float height, float diameter) =>
@@ -123,10 +154,9 @@ internal sealed class SettingsDial : IDisposable
     private void DrawLabel(string label, Vector2 center, float radius)
     {
         float diameter = radius * 1.31f;
-        foreach (var px in LabelSizes)
+        foreach (var font in fonts)
         {
-            var font = DailyToDo.Tip.Fonts.Get(true, px);
-            if (font == null) continue;
+            if (!font.Available) continue;
             using var scope = font.Push();
             if (TryLabel(label, center, diameter)) return;
         }
@@ -137,11 +167,14 @@ internal sealed class SettingsDial : IDisposable
         float ratio = Math.Min(1f, diameter / Math.Max(1f, extent.Length()));
         var pos = center - extent * (.5f * ratio);
         ImGui.GetWindowDrawList().AddText(ImGui.GetFont(), ImGui.GetFontSize() * ratio,
-            new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y)), Ink(Mist), label);
+            new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y)), Shadow(.92f), label);
     }
 
     private static Vector2 Unit(float angle) => new(MathF.Cos(angle), MathF.Sin(angle));
     private static uint Ink(Vector4 color) => ImGui.GetColorU32(color);
+
+    private static uint White(float a) => Ink(new Vector4(1, 1, 1, a));
+    private static uint Shadow(float a) => Ink(new Vector4(0, 0, 0, a));
 
     // Palette commune (voir Tip) : carbone, clair, gris, filets.
     private static readonly Vector4 Carbon = new(0.059f, 0.055f, 0.071f, 1f);
@@ -543,27 +576,38 @@ internal sealed class SettingsDial : IDisposable
                 i == selected ? Carbon : Vector4.Lerp(Graphite, Mist, hover[i]));
         }
 
-        // Moyeu : un bouton rotatif plat. Disque carbone cerclé d'un filet, graduations fines qui tournent avec la
-        // roue, et un repère clair vers le haut. Ni ombre ni reflet.
         var cap = r * (.465f + .013f * hubHeat);
-        dl.AddCircleFilled(c, cap, Ink(Vector4.Lerp(Carbon, new Vector4(.13f, .13f, .14f, 1f), hubHeat)), 96);
-        dl.AddCircle(c, cap, Ink(Rule with { W = .18f + hubHeat * .3f }), 96, 1f);
-        for (int i = 0; i < 48; i++)
+        for (int i = 5; i > 0; i--)
+            dl.AddCircleFilled(c + new Vector2(0, s * 3), cap + i * s * 1.6f, Shadow(.085f), 64);
+        dl.AddCircleFilled(c, cap, Ink(new Vector4(.72f,.715f,.71f,1)), 96);
+        for (int i = 1; i <= 12; i++)
         {
-            var axis = Unit(i * Tau / 48 + angle);
-            var major = i % 6 == 0;
-            dl.AddLine(c + axis * cap * (major ? .80f : .86f), c + axis * cap * .92f,
-                       Ink(Mist with { W = major ? .45f : .18f }), 1f);
+            float t = i / 12f;
+            var center = c - new Vector2(0, .087f * cap * t);
+            dl.AddCircleFilled(center, cap * (1 - .095f * t), White(.062f), 96);
         }
-        dl.AddCircle(c, cap * .74f, Ink(Rule), 96, 1f);
+        dl.AddCircle(c, cap, White(.87f), 64, 1.4f * s);
+        dl.PathArcTo(c, cap, -2.72f, -.57f, 40);
+        dl.PathStroke(Ink(new Vector4(1f, .89f, .82f, .84f)), ImDrawFlags.None, 2f * s);
+        for (int i = 0; i < 80; i++)
+        {
+            var axis = Unit(i * Tau / 80 + angle);
+            dl.AddLine(c + axis * cap * .81f, c + axis * cap * .85f, Shadow(.35f), s);
+        }
+        dl.AddCircle(c, cap * .81f, Shadow(.48f), 96, 1.35f * s);
+        dl.AddCircleFilled(c - new Vector2(0, s), cap * .77f, Ink(new Vector4(.94f,.935f,.93f,1)), 64);
+        dl.AddCircle(c, cap * .72f, Shadow(.14f), 64);
         if (over >= 0 || hub)
         {
             var label = over >= 0 ? entries[over].Label : opened ? "Retour" : "Fermer";
             DrawLabel(label, c, cap);
             return;
         }
-        // Repère du bouton : un trait clair vers le haut.
-        var top = new Vector2(MathF.Round(c.X) + .5f, c.Y - cap * .62f);
-        dl.AddLine(top, top + new Vector2(0, cap * .34f), Ink(Mist), MathF.Max(1f, MathF.Round(1.5f * s)));
+        for (int i = -1; i <= 1; i++)
+        {
+            var pos = c + new Vector2(0, i * cap * .14f);
+            var half = new Vector2(cap * .17f, 0);
+            dl.AddLine(pos - half, pos + half, Shadow(.74f), 1.9f * s);
+        }
     }
 }
