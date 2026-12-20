@@ -560,7 +560,6 @@ public static class Tip
         menuId = id;
         menuNeeded = 0f;
         menuRowAbove = false;
-        menuHasSections = false;
         return true;
     }
 
@@ -595,7 +594,6 @@ public static class Tip
     /// <summary>Titre discret d'un groupe de lignes, en petites lettres grises.</summary>
     public static void MenuSection(string text)
     {
-        menuHasSections = true;
         var label = text.ToLowerInvariant();
         var rowH = MathF.Round(ImGui.GetTextLineHeight() + U(6f));
         var min = ImGui.GetCursorScreenPos();
@@ -607,8 +605,6 @@ public static class Tip
         menuNeeded = MathF.Max(menuNeeded, ImGui.CalcTextSize(label).X + MenuEdge * 2f);
         menuRowAbove = false;
     }
-
-    private static bool menuHasSections;
 
     // Colonnes des lignes : le centre des icônes, le trait, puis le texte.
     private static float MenuIconX => MenuEdge + MathF.Round(ImGui.GetTextLineHeight() * 0.4f);
