@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.ManagedFontAtlas;
@@ -192,13 +193,47 @@ internal sealed class HudWindow : Window, IDisposable
         return height;
     }
 
+    // Ce que montre le HUD, refait seulement quand un objectif change : rien n'est recalculé d'une image à l'autre.
+    private sealed record Section(Cycle Cycle, Entry[] Rows, string Label, string Count);
+
+    private int viewKey;
+    private Section[]? sections;
+    private int visibleCount;
+    private string summary = "";
+
+    private Section[] View(Agenda agenda)
+    {
+        var hash = new HashCode();
+        hash.Add(RuntimeHelpers.GetHashCode(agenda));
+        hash.Add(agenda.HideDone);
+        foreach (var x in agenda.Items)
+        {
+            hash.Add(RuntimeHelpers.GetHashCode(x));
+            hash.Add(x.Count);
+            hash.Add(x.Goal);
+            hash.Add(x.Hidden);
+            hash.Add((int)x.Cycle);
+        }
+        var key = hash.ToHashCode();
+        if (sections != null && key == viewKey) return sections;
+
+        viewKey = key;
+        var shown = agenda.Items.Where(x => !x.Hidden).ToList();
+        visibleCount = shown.Count;
+        summary = $"{shown.Count(x => x.Done)}/{shown.Count}";
+        return sections = Enum.GetValues<Cycle>()
+            .Select(c => (Cycle: c, All: shown.Where(x => x.Cycle == c).ToArray()))
+            .Select(g => new Section(g.Cycle, g.All.Where(x => !(agenda.HideDone && x.Done)).ToArray(), Labels[(int)g.Cycle].ToLowerInvariant(),
+                                     $"{g.All.Count(x => x.Done)}/{g.All.Length}"))
+            .Where(s => s.Rows.Length > 0)
+            .ToArray();
+    }
+
     /// <summary>HUD replié : une seule bande, avec le nombre d'objectifs faits.</summary>
     private float DrawSummary(Agenda agenda)
     {
-        var all = agenda.Items.Where(x => !x.Hidden).ToList();
-        var done = all.Count(x => x.Done);
-        var label = Cfg.HudCollapsed ? "Objectifs" : "tout est fait";
-        return Edge * 2f + Band(Edge, label, $"{done}/{all.Count}", false, true);
+        View(agenda);
+        return Edge * 2f + Band(Edge, Cfg.HudCollapsed ? "Objectifs" : "tout est fait", summary, false, true);
     }
 
     private float DrawBody(Agenda agenda, DateTimeOffset now, float y)
@@ -213,12 +248,8 @@ internal sealed class HudWindow : Window, IDisposable
         var time = ImGui.GetTime();
         var origin = ImGui.GetWindowPos();
 
-        var groups = Enum.GetValues<Cycle>()
-            .Select(c => (Cycle: c, Rows: agenda.Items.Where(x => x.Cycle == c && !x.Hidden && !(agenda.HideDone && x.Done)).ToArray()))
-            .Where(g => g.Rows.Length > 0)
-            .ToList();
-        var visible = agenda.Items.Where(x => !x.Hidden).ToList();
-        if (groups.Count == 0 && visible.Count > 0)
+        var groups = View(agenda);
+        if (groups.Length == 0 && visibleCount > 0)
         {
             // Tout est fait et les tâches terminées sont masquées : le HUD se réduit à une bande.
             return DrawSummary(agenda);
@@ -228,9 +259,8 @@ internal sealed class HudWindow : Window, IDisposable
         if (!Cfg.ShowCategories) y += U(4f);
         var first = true;
 
-        foreach (var (cycle, rows) in groups)
+        foreach (var (cycle, rows, label, count) in groups)
         {
-
             if (y > limit)
             {
                 hiddenRows += rows.Length;
@@ -241,8 +271,7 @@ internal sealed class HudWindow : Window, IDisposable
             if (Cfg.ShowCategories)
             {
                 if (!first) y += U(4f);
-                var all = agenda.Items.Where(x => x.Cycle == cycle && !x.Hidden).ToList();
-                var bandH = Band(y, Labels[(int)cycle].ToLowerInvariant(), $"{all.Count(x => x.Done)}/{all.Count}", !first);
+                var bandH = Band(y, label, count, !first);
                 var bandMin = origin + new Vector2(Edge, y);
                 var bandMax = origin + new Vector2(width - Edge - tools.Reserve(y, Edge), y + bandH);
 
@@ -283,7 +312,7 @@ internal sealed class HudWindow : Window, IDisposable
             y += lineH + U(4f);
         }
 
-        if (visible.Count == 0)
+        if (visibleCount == 0)
         {
             y += U(4f);
             ImGui.SetCursorPos(new Vector2(0f, y));
@@ -353,9 +382,9 @@ internal sealed class HudWindow : Window, IDisposable
 
         // Servants à relancer : une étiquette ambre à droite de la ligne.
         var tagW = 0f;
-        if (AlertText(entry) is { } alertText)
+        if (AlertText(entry) is { } tag)
             using (Tip.Fonts.Push(true, MathF.Round(ImGui.GetFontSize() * 0.85f)))
-                tagW = AlertTag(drawList, origin.X + width - Inner, min.Y + axisLocal, alertText) + gap * 2f;
+                tagW = AlertTag(drawList, origin.X + width - Inner, min.Y + axisLocal, tag) + gap * 2f;
 
         // Titre, raccourci si besoin ; gris, fin et barré une fois fait.
         var textX = origin.X + TextColumn;
@@ -403,7 +432,10 @@ internal sealed class HudWindow : Window, IDisposable
         var agenda = plugin.Current;
         if (agenda == null || entry.Done || entry.Id != Agenda.RetainersId) return false;
         var now = DateTimeOffset.UtcNow;
-        return agenda.Retainers.Any(r => r.StatusAt(now) != RetainerStatus.Busy);
+        foreach (var r in agenda.Retainers)
+            if (r.StatusAt(now) != RetainerStatus.Busy)
+                return true;
+        return false;
     }
 
     /// <summary>Ce qu'il y a à faire avec les servants (« 2 prêts », « 1 libre »), ou null s'ils sont tous en mission.</summary>
@@ -412,11 +444,24 @@ internal sealed class HudWindow : Window, IDisposable
         var agenda = plugin.Current;
         if (agenda == null || entry.Done || entry.Id != Agenda.RetainersId) return null;
         var now = DateTimeOffset.UtcNow;
-        var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
-        if (ready > 0) return ready == 1 ? "1 prêt" : $"{ready} prêts";
-        var idle = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Idle);
-        return idle == 0 ? null : idle == 1 ? "1 libre" : $"{idle} libres";
+        int ready = 0, idle = 0;
+        foreach (var r in agenda.Retainers)
+        {
+            var status = r.StatusAt(now);
+            if (status == RetainerStatus.Ready) ready++;
+            else if (status == RetainerStatus.Idle) idle++;
+        }
+        if (alertFor != (ready, idle))
+        {
+            alertFor = (ready, idle);
+            alertText = ready > 0 ? ready == 1 ? "1 prêt" : $"{ready} prêts"
+                : idle == 0 ? null : idle == 1 ? "1 libre" : $"{idle} libres";
+        }
+        return alertText;
     }
+
+    private (int Ready, int Idle) alertFor = (-1, -1);
+    private string? alertText;
 
     /// <summary>Case − ou + : un filet, éclairée au survol.</summary>
     private static bool Step(string id, FontAwesomeIcon icon, float size, bool show, float px)

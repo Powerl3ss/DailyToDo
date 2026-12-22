@@ -34,7 +34,7 @@ Depuis la 0.1.1, l’identifiant `Powerl3ssDailyToDo` sépare la configuration d
 - **Clic sur une ligne** : valide l’objectif (sauf ceux suivis par la détection en jeu). Sur un compteur, chaque clic ajoute une unité, puis remet à zéro une fois plein. Les boutons **−** et **+** apparaissent au survol pour corriger.
 - **Clic droit sur une ligne** : valider, remettre à zéro, masquer l’objectif.
 - Un objectif qui avance, à la main ou détecté en jeu, s’illumine un instant.
-- Le HUD n’affiche aucun chiffre : l’anneau de chaque ligne montre l’avancement, et les chiffres sont dans les infobulles (au même style que BetterChat). Au survol d’une ligne : la progression et le renouvellement. Au survol d’une catégorie : le temps avant le renouvellement et son heure locale.
+- La case carrée de chaque ligne se remplit avec l’avancement. Chaque catégorie affiche son compte, et le détail d’un objectif est dans son infobulle. Au survol d’une ligne : la progression et le renouvellement. Au survol d’une catégorie : le temps avant le renouvellement et son heure locale.
 
 Le HUD s’efface pendant les cinématiques et les chargements, et au choix en combat ou en instance. Les catégories (bandes « Chaque jour », « Chaque semaine »…) et l’emplacement se règlent dans l’onglet **HUD** : **Replacer** ramène le HUD à l’écran s’il s’est perdu. L’opacité du fond, le contour du HUD, la taille du texte et son contour se règlent dans l’onglet **Apparence**, pour DailyToDo seul ou, avec **Même apparence partout**, aussi pour BigBrother, Pomme et BetterChat.
 
