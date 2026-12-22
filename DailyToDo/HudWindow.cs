@@ -13,7 +13,7 @@ using static DailyToDo.Ui;
 namespace DailyToDo;
 
 /// <summary>
-/// Le carnet posé sur l'écran : un en-tête qui sert de poignée, puis les objectifs par rythme.
+/// Le carnet posé sur l'écran : les objectifs par rythme, et des boutons qui n'apparaissent qu'au survol.
 /// La hauteur suit le contenu, la largeur se règle avec la poignée en bas à droite.
 /// </summary>
 internal sealed class HudWindow : Window, IDisposable
@@ -37,6 +37,7 @@ internal sealed class HudWindow : Window, IDisposable
 
     private float measured; // hauteur du contenu à l'image précédente, sans l'échelle de l'interface
     private bool resetPosition;
+    private readonly HudTools tools = new();
     private string? menuTarget;
     private bool openMenu;
     private readonly Dictionary<string, int> lastCounts = new();
@@ -76,6 +77,7 @@ internal sealed class HudWindow : Window, IDisposable
         var home = viewport.Pos + new Vector2(viewport.Size.X - 340f * S, viewport.Size.Y * 0.30f);
         ImGui.SetNextWindowPos(home, resetPosition ? ImGuiCond.Always : ImGuiCond.FirstUseEver);
         resetPosition = false;
+        tools.ApplyMove();
 
         Flags = BaseFlags;
         if (Cfg.HudLocked)
@@ -118,7 +120,7 @@ internal sealed class HudWindow : Window, IDisposable
     /// <summary>Inter normale à la taille choisie : le texte du HUD, de ses infobulles et de ses menus.</summary>
     private IFontHandle? Font() => Tip.Fonts.Get(true, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
 
-    /// <summary>Taille des icônes de l'en-tête et des boutons − et + : 90 % de leur taille native, la même dans tous les plugins.</summary>
+    /// <summary>Taille des icônes des boutons du HUD et des boutons − et + : 90 % de leur taille native, la même dans tous les plugins.</summary>
     private const float IconScale = 0.9f;
 
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
@@ -134,10 +136,9 @@ internal sealed class HudWindow : Window, IDisposable
         var handle = Font();
         using (handle != null ? handle.Push() : null)
         {
-            var y = DrawHeader(agenda);
-            if (!Cfg.HudCollapsed)
-                y = DrawBody(agenda, now, y);
+            var y = Cfg.HudCollapsed ? DrawSummary(agenda) : DrawBody(agenda, now, Edge);
             measured = MathF.Ceiling(y / S);
+            DrawTools();
             DrawMenu(agenda);
         }
 
@@ -158,45 +159,46 @@ internal sealed class HudWindow : Window, IDisposable
     /// <summary>Début du dessin des noms d'objectifs, depuis le bord gauche du HUD.</summary>
     private static float TextColumn => Inner + MarkSize + U(10f);
 
-    /// <summary>
-    /// En-tête : une rangée de cases carrées collées au bord droit, séparées par des filets verticaux, et un filet sous
-    /// toute la largeur. De droite à gauche : réglages, masquer, verrou (inversé quand il est mis), repli. L'espace
-    /// libre à gauche sert à déplacer le HUD.
-    /// </summary>
-    private float DrawHeader(Agenda agenda)
+    /// <summary>Les boutons du HUD, qui n'apparaissent qu'au survol.</summary>
+    private void DrawTools() =>
+        tools.Draw("##DailyToDoOutils", !Cfg.HudLocked, MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f),
+            (Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, false,
+             () => { Cfg.HudCollapsed = !Cfg.HudCollapsed; plugin.Save(); }),
+            (FontAwesomeIcon.Thumbtack, Cfg.HudLocked, () => { Cfg.HudLocked = !Cfg.HudLocked; plugin.Save(); }),
+            (FontAwesomeIcon.EyeSlash, false, plugin.ToggleHud),
+            (FontAwesomeIcon.Cog, false, plugin.ToggleSettings));
+
+    /// <summary>Le contour du HUD occupe un pixel sur chaque bord : le contenu commence juste à l'intérieur.</summary>
+    private float Edge => Cfg.HudBorder ? 1f : 0f;
+
+    /// <summary>Une bande un peu plus claire, d'un bord à l'autre : un nom à gauche, un compte à droite. Renvoie sa hauteur.</summary>
+    private float Band(float y, string label, string count, bool ruleAbove)
     {
         var drawList = ImGui.GetWindowDrawList();
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
-        var lineH = ImGui.GetTextLineHeight();
-        var cell = MathF.Round(lineH + U(14f));
-        var iconPx = MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
-        var rule = Col(Tip.Rule);
-
-        // Le contour du HUD occupe la première ligne et la dernière colonne de pixels : les cases commencent juste
-        // à l'intérieur, pour que chaque icône soit au centre exact de la case qu'on voit.
-        var b = Cfg.HudBorder ? 1f : 0f;
-        var x = width - b - cell;
-        void Cell(string id, FontAwesomeIcon icon, bool active, Action action)
+        var height = MathF.Round(ImGui.GetTextLineHeight() * 0.85f) + U(8f);
+        var min = new Vector2(origin.X + Edge, MathF.Round(origin.Y + y));
+        var max = new Vector2(origin.X + width - Edge, min.Y + height);
+        drawList.AddRectFilled(min, max, Col(Tip.Mist with { W = 0.06f }));
+        if (ruleAbove)
+            drawList.AddRectFilled(min, new Vector2(max.X, min.Y + 1f), Col(Tip.Rule));
+        using (Tip.Fonts.Push(true, MathF.Round(ImGui.GetFontSize() * 0.85f)))
         {
-            ImGui.SetCursorPos(new Vector2(x, b));
-            if (IconButton(id, icon, cell, Accent, active, brightIdle: Cfg.TextOutline, px: iconPx))
-                action();
-            // Filet vertical à gauche de chaque case.
-            drawList.AddRectFilled(origin + new Vector2(x - 1f, b), origin + new Vector2(x, b + cell), rule);
-            x -= cell + 1f;
+            var textY = min.Y + height / 2f - CapMiddle();
+            Text(drawList, new Vector2(origin.X + Inner - InkLeft(label), textY), TextDim, label, Outline);
+            Text(drawList, new Vector2(origin.X + width - Inner - ImGui.CalcTextSize(count).X, textY), TextDim, count, Outline);
         }
+        return height;
+    }
 
-        Cell("##reglages", FontAwesomeIcon.Cog, false, plugin.ToggleSettings);
-        Cell("##masquer", FontAwesomeIcon.EyeSlash, false, plugin.ToggleHud);
-        Cell("##verrou", FontAwesomeIcon.Thumbtack, Cfg.HudLocked, () => { Cfg.HudLocked = !Cfg.HudLocked; plugin.Save(); });
-        Cell("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, false,
-             () => { Cfg.HudCollapsed = !Cfg.HudCollapsed; plugin.Save(); });
-
-        // Filet sous l'en-tête, sur toute la largeur (sauf HUD replié : le cadre suffit).
-        if (!Cfg.HudCollapsed)
-            drawList.AddRectFilled(origin + new Vector2(0f, b + cell), origin + new Vector2(width, b + cell + 1f), rule);
-        return b + cell + 1f;
+    /// <summary>HUD replié : une seule bande, avec le nombre d'objectifs faits.</summary>
+    private float DrawSummary(Agenda agenda)
+    {
+        var all = agenda.Items.Where(x => !x.Hidden).ToList();
+        var done = all.Count(x => x.Done);
+        var label = all.Count > 0 && done == all.Count ? "tout est fait" : "objectifs";
+        return Edge * 2f + Band(Edge, label, $"{done}/{all.Count}", false);
     }
 
     private float DrawBody(Agenda agenda, DateTimeOffset now, float y)
@@ -218,11 +220,11 @@ internal sealed class HudWindow : Window, IDisposable
         var visible = agenda.Items.Where(x => !x.Hidden).ToList();
         if (groups.Count == 0 && visible.Count > 0)
         {
-            // Tout est fait et les tâches terminées sont masquées : le HUD se réduit à son en-tête.
-            return y;
+            // Tout est fait et les tâches terminées sont masquées : le HUD se réduit à une bande.
+            return DrawSummary(agenda);
         }
 
-        // Avec les catégories, la première bande touche l'en-tête.
+        // Avec les catégories, la première bande touche le haut du HUD.
         if (!Cfg.ShowCategories) y += U(4f);
         var first = true;
 
@@ -239,23 +241,10 @@ internal sealed class HudWindow : Window, IDisposable
             if (Cfg.ShowCategories)
             {
                 if (!first) y += U(4f);
-                var edge = Cfg.HudBorder ? 1f : 0f;
-                var bandH = MathF.Round(lineH * 0.85f) + U(8f);
-                var bandMin = new Vector2(origin.X + edge, MathF.Round(origin.Y + y));
-                var bandMax = new Vector2(origin.X + width - edge, bandMin.Y + bandH);
-                drawList.AddRectFilled(bandMin, bandMax, Col(Tip.Mist with { W = 0.06f }));
-                if (!first)
-                    drawList.AddRectFilled(bandMin, new Vector2(bandMax.X, bandMin.Y + 1f), Col(Tip.Rule));
-
                 var all = agenda.Items.Where(x => x.Cycle == cycle && !x.Hidden).ToList();
-                var labelText = Labels[(int)cycle].ToLowerInvariant();
-                var countText = $"{all.Count(x => x.Done)}/{all.Count}";
-                using (Tip.Fonts.Push(true, MathF.Round(ImGui.GetFontSize() * 0.85f)))
-                {
-                    var textY = bandMin.Y + bandH / 2f - CapMiddle();
-                    Text(drawList, new Vector2(origin.X + Inner - InkLeft(labelText), textY), TextDim, labelText, outline);
-                    Text(drawList, new Vector2(origin.X + width - Inner - ImGui.CalcTextSize(countText).X, textY), TextDim, countText, outline);
-                }
+                var bandH = Band(y, Labels[(int)cycle].ToLowerInvariant(), $"{all.Count(x => x.Done)}/{all.Count}", !first);
+                var bandMin = origin + new Vector2(Edge, y);
+                var bandMax = origin + new Vector2(width - Edge, y + bandH);
 
                 // L'échéance n'est pas écrite : elle s'affiche au survol de la bande.
                 if (cycle != Cycle.Once && ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(bandMin, bandMax, true))
