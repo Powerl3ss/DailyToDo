@@ -38,8 +38,6 @@ internal sealed class HudWindow : Window, IDisposable
     private float measured; // hauteur du contenu à l'image précédente, sans l'échelle de l'interface
     private bool resetPosition;
     private readonly HudTools tools = new();
-    private float toolsY;
-    private float toolsCell;
     private string? menuTarget;
     private bool openMenu;
     private readonly Dictionary<string, int> lastCounts = new();
@@ -159,38 +157,31 @@ internal sealed class HudWindow : Window, IDisposable
     /// <summary>Début du dessin des noms d'objectifs, depuis le bord gauche du HUD.</summary>
     private static float TextColumn => Inner + MarkSize + U(10f);
 
-    /// <summary>La case « ⋯ » et son menu, à la hauteur de la première ligne.</summary>
+    /// <summary>La case « ⋯ » et son menu, dans le coin en haut à droite.</summary>
     private void DrawTools() =>
-        tools.Draw(toolsY, toolsCell, Edge, MathF.Round(ImGui.GetFontSize() * 0.85f), Cfg.HudCollapsed, Cfg.HudLocked,
+        tools.Draw(Edge, Cfg.HudCollapsed, Cfg.HudLocked,
             () => { Cfg.HudCollapsed = !Cfg.HudCollapsed; plugin.Save(); },
             () => { Cfg.HudLocked = !Cfg.HudLocked; plugin.Save(); },
             plugin.ToggleHud, plugin.ToggleSettings);
-
-    /// <summary>Place la case « ⋯ » sur la première ligne, et renvoie la largeur que cette ligne doit lui laisser.</summary>
-    private float PlaceTools(float y, float height)
-    {
-        toolsY = y;
-        toolsCell = height;
-        return tools.Reserve(height, Edge);
-    }
 
     /// <summary>Le contour du HUD occupe un pixel sur chaque bord : le contenu commence juste à l'intérieur.</summary>
     private float Edge => Cfg.HudBorder ? 1f : 0f;
 
     /// <summary>Une bande un peu plus claire, d'un bord à l'autre : un nom à gauche, un compte à droite. Renvoie sa hauteur.</summary>
-    private float Band(float y, string label, string count, bool ruleAbove, bool first)
+    private float Band(float y, string label, string count, bool ruleAbove, bool summary = false)
     {
         var drawList = ImGui.GetWindowDrawList();
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
-        var height = MathF.Round(ImGui.GetTextLineHeight() * 0.85f) + U(8f);
-        var reserve = first ? PlaceTools(MathF.Round(y), height) : 0f;
+        // Replié, la bande est tout le HUD : texte à sa taille normale, hauteur de la case « ⋯ ».
+        var height = summary ? HudTools.Cell : MathF.Round(ImGui.GetTextLineHeight() * 0.85f) + U(8f);
+        var reserve = tools.Reserve(y, Edge);
         var min = new Vector2(origin.X + Edge, MathF.Round(origin.Y + y));
         var max = new Vector2(origin.X + width - Edge, min.Y + height);
         drawList.AddRectFilled(min, max, Col(Tip.Mist with { W = 0.06f }));
         if (ruleAbove)
             drawList.AddRectFilled(min, new Vector2(max.X, min.Y + 1f), Col(Tip.Rule));
-        using (Tip.Fonts.Push(true, MathF.Round(ImGui.GetFontSize() * 0.85f)))
+        using (Tip.Fonts.Push(true, summary ? ImGui.GetFontSize() : MathF.Round(ImGui.GetFontSize() * 0.85f)))
         {
             var textY = min.Y + height / 2f - CapMiddle();
             Text(drawList, new Vector2(origin.X + Inner - InkLeft(label), textY), TextDim, label, Outline);
@@ -234,7 +225,6 @@ internal sealed class HudWindow : Window, IDisposable
         // Avec les catégories, la première bande touche le haut du HUD.
         if (!Cfg.ShowCategories) y += U(4f);
         var first = true;
-        var placed = false; // la case « ⋯ » a sa ligne
 
         foreach (var (cycle, rows) in groups)
         {
@@ -250,10 +240,9 @@ internal sealed class HudWindow : Window, IDisposable
             {
                 if (!first) y += U(4f);
                 var all = agenda.Items.Where(x => x.Cycle == cycle && !x.Hidden).ToList();
-                var bandH = Band(y, Labels[(int)cycle].ToLowerInvariant(), $"{all.Count(x => x.Done)}/{all.Count}", !first, first);
-                placed = true;
+                var bandH = Band(y, Labels[(int)cycle].ToLowerInvariant(), $"{all.Count(x => x.Done)}/{all.Count}", !first);
                 var bandMin = origin + new Vector2(Edge, y);
-                var bandMax = origin + new Vector2(width - Edge - (first ? tools.Reserve(bandH, Edge) : 0f), y + bandH);
+                var bandMax = origin + new Vector2(width - Edge - tools.Reserve(y, Edge), y + bandH);
 
                 // L'échéance n'est pas écrite : elle s'affiche au survol de la bande.
                 if (cycle != Cycle.Once && ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(bandMin, bandMax, true))
@@ -277,10 +266,8 @@ internal sealed class HudWindow : Window, IDisposable
                     continue;
                 }
                 ImGui.PushID(entry.Id);
-                // La première ligne laisse la place à la case « ⋯ » quand elle est là.
-                var reserve = placed ? 0f : PlaceTools(y, rowH);
-                placed = true;
-                DrawRow(entry, agenda.IsAutomatic(entry), y, width - reserve, rowH, time, outline);
+                // Une ligne touchée par la case « ⋯ » lui laisse la place.
+                DrawRow(entry, agenda.IsAutomatic(entry), y, width - tools.Reserve(y, Edge), rowH, time, outline);
                 ImGui.PopID();
                 y += rowH;
             }
@@ -297,7 +284,6 @@ internal sealed class HudWindow : Window, IDisposable
         if (visible.Count == 0)
         {
             y += U(4f);
-            PlaceTools(y, lineH);
             ImGui.SetCursorPos(new Vector2(0f, y));
             const string empty = "Aucun objectif affiché.";
             Text(drawList, ImGui.GetCursorScreenPos() + new Vector2(Inner - InkLeft(empty), 0f), TextDim, empty, outline);

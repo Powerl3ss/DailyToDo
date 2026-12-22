@@ -7,13 +7,19 @@ using static DailyToDo.Ui;
 namespace DailyToDo;
 
 /// <summary>
-/// La case « ⋯ » d'un HUD, invisible au repos : au survol, elle apparaît dans le coin en haut à droite, à la hauteur de
-/// la première ligne, qui lui laisse la place. Un clic ouvre le menu du HUD (replier, verrouiller, masquer, réglages) ;
+/// La case « ⋯ » d'un HUD, invisible au repos : au survol, elle apparaît collée dans le coin en haut à droite, toujours
+/// à la même taille, et les lignes qu'elle touche lui laissent la place. Un clic ouvre le menu du HUD (replier, verrouiller, masquer, réglages) ;
 /// la glisser déplace le HUD. Elle ne sort jamais du HUD et ne cache rien.
 /// </summary>
 internal sealed class HudTools
 {
     private const string Menu = "##menuHud";
+
+    /// <summary>Taille de l'icône : 90 % de sa taille native, comme tous les boutons d'en-tête des plugins.</summary>
+    private const float IconScale = 0.9f;
+
+    /// <summary>Côté de la case, le même partout : HUD ouvert, replié ou vide.</summary>
+    internal static float Cell => MathF.Round(ImGui.GetTextLineHeight() + Tip.U(14f));
 
     private Vector2? moveTo;
     private Vector2 grab;
@@ -35,23 +41,26 @@ internal sealed class HudTools
     internal void Update() =>
         Visible = held || ImGui.IsPopupOpen(Menu) || ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
 
-    /// <summary>Largeur à laisser libre à droite de la première ligne, pour une case de cette hauteur.</summary>
-    internal float Reserve(float cell, float edge) => Visible ? cell + edge : 0f;
+    /// <summary>Largeur à laisser libre à droite d'une ligne qui commence à cette hauteur : zéro si la case ne la touche pas.</summary>
+    internal float Reserve(float y, float edge) => Visible && y < edge + Cell - Tip.U(2f) ? Cell + 1f + edge : 0f;
 
-    /// <summary>Dessine la case (de côté <paramref name="cell"/>) contre le bord droit, puis son menu.</summary>
-    internal void Draw(float y, float cell, float edge, float iconPx, bool collapsed, bool locked,
+    /// <summary>Dessine la case dans le coin, juste à l'intérieur du contour, puis son menu.</summary>
+    internal void Draw(float edge, bool collapsed, bool locked,
                        Action toggleCollapse, Action toggleLock, Action hide, Action settings)
     {
         if (Visible)
         {
             var hudPos = ImGui.GetWindowPos();
-            var x = ImGui.GetWindowSize().X - edge - cell;
-            var min = hudPos + new Vector2(x, y);
+            var hudSize = ImGui.GetWindowSize();
+            var cell = Cell;
+            var iconPx = MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
+            var x = hudSize.X - edge - cell;
+            var min = hudPos + new Vector2(x, edge);
             var max = min + new Vector2(cell, cell);
             var drawList = ImGui.GetWindowDrawList();
             // Un fond, pour qu'elle se voie aussi sur un HUD transparent.
             drawList.AddRectFilled(min, max, Col(Tip.Background));
-            ImGui.SetCursorPos(new Vector2(x, y));
+            ImGui.SetCursorPos(new Vector2(x, edge));
             var clicked = IconButton("##outils", FontAwesomeIcon.EllipsisH, cell, Tip.Mist, ImGui.IsPopupOpen(Menu), brightIdle: true, px: iconPx);
             var mouse = ImGui.GetIO().MousePos;
             if (ImGui.IsItemActivated())
@@ -66,7 +75,12 @@ internal sealed class HudTools
                 ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
                 moveTo = mouse - grab;
             }
-            drawList.AddRect(min, max, Col(Tip.Rule), 0f, ImDrawFlags.None, 1f);
+            // Un filet à gauche et un dessous : en haut et à droite, le contour du HUD suffit.
+            var rule = Col(Tip.Rule);
+            var below = edge + cell < hudSize.Y - 1.5f;
+            drawList.AddRectFilled(new Vector2(min.X - 1f, min.Y), new Vector2(min.X, max.Y + (below ? 1f : 0f)), rule);
+            if (below)
+                drawList.AddRectFilled(new Vector2(min.X, max.Y), new Vector2(max.X, max.Y + 1f), rule);
             if (clicked && !dragged)
                 ImGui.OpenPopup(Menu);
         }
