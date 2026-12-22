@@ -2,31 +2,28 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility;
-using Dalamud.Interface.Utility.Raii;
 using static DailyToDo.Ui;
 
 namespace DailyToDo;
 
 /// <summary>
-/// Les boutons d'un HUD, invisibles au repos : au survol, une rangée de cases apparaît juste au-dessus de lui, contre
-/// son bord droit (dessous s'il touche le haut de l'écran). Elle est à part du HUD : elle ne cache aucune ligne. La
-/// première case sert de poignée pour déplacer le HUD.
+/// La case « ⋯ » d'un HUD, invisible au repos : au survol, elle apparaît dans le coin en haut à droite, à la hauteur de
+/// la première ligne, qui lui laisse la place. Un clic ouvre le menu du HUD (replier, verrouiller, masquer, réglages) ;
+/// la glisser déplace le HUD. Elle ne sort jamais du HUD et ne cache rien.
 /// </summary>
 internal sealed class HudTools
 {
-    // Les cases restent un court instant après la sortie de la souris, pour qu'on ait le temps de les rejoindre.
-    private const double Linger = 0.3;
+    private const string Menu = "##menuHud";
 
-    private const ImGuiWindowFlags WindowFlags =
-        ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoCollapse |
-        ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoSavedSettings |
-        ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav;
-
-    private double lastOver = double.MinValue;
     private Vector2? moveTo;
+    private Vector2 grab;
+    private bool dragged;
+    private bool held;
 
-    /// <summary>À appeler avant l'ouverture de la fenêtre du HUD : applique le déplacement demandé par la poignée.</summary>
+    /// <summary>La case est affichée à cette image.</summary>
+    internal bool Visible { get; private set; }
+
+    /// <summary>À appeler avant l'ouverture de la fenêtre du HUD : applique le déplacement demandé.</summary>
     internal void ApplyMove()
     {
         if (moveTo is { } to)
@@ -34,76 +31,55 @@ internal sealed class HudTools
         moveTo = null;
     }
 
-    /// <summary>À appeler pendant le dessin du HUD, avec sa police. Les cases sont données de gauche à droite.</summary>
-    internal void Draw(string id, bool movable, float iconPx, params (FontAwesomeIcon Icon, bool Active, Action Click)[] buttons)
+    /// <summary>À appeler au début du dessin du HUD : la mise en page dépend de la présence de la case.</summary>
+    internal void Update() =>
+        Visible = held || ImGui.IsPopupOpen(Menu) || ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
+
+    /// <summary>Largeur à laisser libre à droite de la première ligne, pour une case de cette hauteur.</summary>
+    internal float Reserve(float cell, float edge) => Visible ? cell + edge : 0f;
+
+    /// <summary>Dessine la case (de côté <paramref name="cell"/>) contre le bord droit, puis son menu.</summary>
+    internal void Draw(float y, float cell, float edge, float iconPx, bool collapsed, bool locked,
+                       Action toggleCollapse, Action toggleLock, Action hide, Action settings)
     {
-        var hudPos = ImGui.GetWindowPos();
-        var hudSize = ImGui.GetWindowSize();
-        var time = ImGui.GetTime();
-        if (ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem))
-            lastOver = time;
-        var reveal = Animate(ImGui.GetID("##boutonsHud"), time - lastOver < Linger ? 1f : 0f, 18f);
-        if (reveal < 0.02f) return;
-
-        var cell = MathF.Round(ImGui.GetTextLineHeight() + Tip.U(14f));
-        var count = buttons.Length + (movable ? 1 : 0);
-        var size = new Vector2(count * (cell + 1f) + 1f, cell + 2f);
-        // Un pixel de recouvrement : les deux contours n'en font qu'un, et la souris passe de l'un à l'autre sans trou.
-        var pos = new Vector2(hudPos.X + hudSize.X - size.X, hudPos.Y - size.Y + 1f);
-        if (pos.Y < ImGuiHelpers.MainViewport.WorkPos.Y)
-            pos.Y = hudPos.Y + hudSize.Y - 1f;
-
-        using var style = ImRaii.PushStyle(ImGuiStyleVar.Alpha, reveal * ImGui.GetStyle().Alpha)
-                                .Push(ImGuiStyleVar.WindowPadding, Vector2.Zero)
-                                .Push(ImGuiStyleVar.WindowRounding, 0f)
-                                .Push(ImGuiStyleVar.WindowBorderSize, 1f)
-                                .Push(ImGuiStyleVar.WindowMinSize, Vector2.One);
-        using var colors = ImRaii.PushColor(ImGuiCol.WindowBg, Tip.Background).Push(ImGuiCol.Border, Tip.Rule);
-        ImGui.SetNextWindowPos(pos, ImGuiCond.Always);
-        ImGui.SetNextWindowSize(size, ImGuiCond.Always);
-        if (ImGui.Begin(id, WindowFlags))
+        if (Visible)
         {
+            var hudPos = ImGui.GetWindowPos();
+            var x = ImGui.GetWindowSize().X - edge - cell;
+            var min = hudPos + new Vector2(x, y);
+            var max = min + new Vector2(cell, cell);
             var drawList = ImGui.GetWindowDrawList();
-            var origin = ImGui.GetWindowPos();
-            var rule = Col(Tip.Rule);
-            var x = 1f;
-
-            void Next()
+            // Un fond, pour qu'elle se voie aussi sur un HUD transparent.
+            drawList.AddRectFilled(min, max, Col(Tip.Background));
+            ImGui.SetCursorPos(new Vector2(x, y));
+            var clicked = IconButton("##outils", FontAwesomeIcon.EllipsisH, cell, Tip.Mist, ImGui.IsPopupOpen(Menu), brightIdle: true, px: iconPx);
+            var mouse = ImGui.GetIO().MousePos;
+            if (ImGui.IsItemActivated())
             {
-                x += cell + 1f;
-                if (x < size.X - 1f)
-                    drawList.AddRectFilled(origin + new Vector2(x - 1f, 1f), origin + new Vector2(x, 1f + cell), rule);
+                grab = mouse - hudPos;
+                dragged = false;
             }
-
-            if (movable)
+            held = ImGui.IsItemActive();
+            if (held && !locked && (dragged || ImGui.IsMouseDragging(ImGuiMouseButton.Left)))
             {
-                ImGui.SetCursorPos(new Vector2(x, 1f));
-                IconButton("##deplacer", FontAwesomeIcon.ArrowsAlt, cell, Tip.Mist, px: iconPx);
-                if (ImGui.IsItemHovered() || ImGui.IsItemActive())
-                    ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
-                if (ImGui.IsItemActive())
-                {
-                    lastOver = time;
-                    var delta = ImGui.GetIO().MouseDelta;
-                    if (delta != Vector2.Zero)
-                        moveTo = hudPos + delta;
-                }
-                Next();
+                dragged = true;
+                ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
+                moveTo = mouse - grab;
             }
-
-            for (var i = 0; i < buttons.Length; i++)
-            {
-                ImGui.SetCursorPos(new Vector2(x, 1f));
-                ImGui.PushID(i);
-                if (IconButton("##case", buttons[i].Icon, cell, Tip.Mist, buttons[i].Active, px: iconPx))
-                    buttons[i].Click();
-                ImGui.PopID();
-                Next();
-            }
-
-            if (ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem))
-                lastOver = time;
+            drawList.AddRect(min, max, Col(Tip.Rule), 0f, ImDrawFlags.None, 1f);
+            if (clicked && !dragged)
+                ImGui.OpenPopup(Menu);
         }
-        ImGui.End();
+        else
+        {
+            held = false;
+        }
+
+        if (!Tip.BeginMenu(Menu)) return;
+        if (Tip.MenuItem(collapsed ? "Déplier" : "Replier", collapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp)) toggleCollapse();
+        if (Tip.MenuItem("Verrouiller la position", FontAwesomeIcon.Thumbtack, toggled: locked)) toggleLock();
+        if (Tip.MenuItem("Masquer le HUD", FontAwesomeIcon.EyeSlash)) hide();
+        if (Tip.MenuItem("Réglages", FontAwesomeIcon.Cog)) settings();
+        Tip.EndMenu();
     }
 }
