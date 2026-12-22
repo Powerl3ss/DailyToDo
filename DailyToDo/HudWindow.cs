@@ -95,12 +95,12 @@ internal sealed class HudWindow : Window, IDisposable
         var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
         // Angles droits et filet d'un pixel : le HUD est une petite vitrine carbone posée sur le décor.
         windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero)
-                            .Push(ImGuiStyleVar.WindowRounding, 0f)
+                            .Push(ImGuiStyleVar.WindowRounding, Tip.WindowRadius)
                             .Push(ImGuiStyleVar.WindowBorderSize, Cfg.HudBorder ? 1f : 0f)
                             .Push(ImGuiStyleVar.WindowMinSize, new Vector2(40f, 20f) * S)
-                            .Push(ImGuiStyleVar.PopupRounding, 0f);
+                            .Push(ImGuiStyleVar.PopupRounding, Tip.WindowRadius);
         windowColors = ImRaii.PushColor(ImGuiCol.WindowBg, WindowBg with { W = opacity })
-                             .Push(ImGuiCol.Border, SettingsPanel.HudHighlighted ? Tip.Amber : Tip.Rule)
+                             .Push(ImGuiCol.Border, SettingsPanel.HudHighlighted ? Tip.Mark : Tip.Rule)
                              .Push(ImGuiCol.PopupBg, PopupBg)
                              .Push(ImGuiCol.Header, Hover)
                              .Push(ImGuiCol.HeaderHovered, Hover)
@@ -181,7 +181,7 @@ internal sealed class HudWindow : Window, IDisposable
         var max = new Vector2(origin.X + width - Edge, min.Y + height);
         // Replié, pas de voile : le même fond que BigBrother et Pomme.
         if (!summary)
-            drawList.AddRectFilled(min, max, Col(Tip.Mist with { W = 0.06f }));
+            Tip.Fill(drawList, min, max, Tip.Band);
         if (ruleAbove)
             drawList.AddRectFilled(min, new Vector2(max.X, min.Y + 1f), Col(Tip.Rule));
         using (Tip.Fonts.Push(true, summary ? ImGui.GetFontSize() : MathF.Round(ImGui.GetFontSize() * 0.85f)))
@@ -368,12 +368,12 @@ internal sealed class HudWindow : Window, IDisposable
         {
             var age = (float)(time - at);
             if (age < 1.2f)
-                drawList.AddRectFilled(min, fullMax, Col(Tip.Mist with { W = 0.14f * (1f - age / 1.2f) }));
+                Tip.Fill(drawList, min, fullMax, Tip.Mist with { W = 0.14f * (1f - age / 1.2f) });
             else
                 flashes.Remove(entry.Id);
         }
         if (hovered && !automatic)
-            drawList.AddRectFilled(min, fullMax, Col(Hover));
+            Tip.Fill(drawList, min, fullMax, Hover);
 
         // Case carrée : cadre, remplissage selon l'avancement, pleine une fois faite, ambre si elle attend une action.
         var center = new Vector2(origin.X + Inner + MarkSize / 2f, MathF.Round(min.Y + axisLocal));
@@ -473,8 +473,8 @@ internal sealed class HudWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var max = min + new Vector2(size, size);
         if (hovered)
-            drawList.AddRectFilled(min, max, Col(Hover));
-        drawList.AddRect(min, max, Col(hovered ? Tip.Mist with { W = 0.6f } : Tip.Rule), 0f, ImDrawFlags.None, 1f);
+            drawList.AddRectFilled(min, max, Col(Hover), Tip.CheckRadius);
+        drawList.AddRect(min, max, Col(hovered ? Tip.Mist with { W = 0.6f } : Tip.Rule), Tip.CheckRadius, ImDrawFlags.None, 1f);
         DrawIcon(drawList, icon, (min + max) / 2f, hovered ? TextMain : TextDim, px);
         return clicked;
     }

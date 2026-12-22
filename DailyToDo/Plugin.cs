@@ -12,8 +12,13 @@ using Dalamud.Plugin.Services;
 namespace DailyToDo;
 
 [Serializable]
-public sealed class Configuration : IPluginConfiguration
+public sealed class Configuration : IPluginConfiguration, IThemeConfig
 {
+    // --- Thème (voir ThemeLink) ---
+    public string ThemeName { get; set; } = "Carbone";
+    public bool ThemeAlone { get; set; }
+    public long ThemeStamp { get; set; }
+
     public int Version { get; set; } = 2;
     public Dictionary<ulong, Agenda> Characters { get; set; } = new();
 
@@ -40,6 +45,7 @@ public sealed class Configuration : IPluginConfiguration
 
 public sealed class Plugin : IDalamudPlugin
 {
+    private readonly ThemeLink theme;
     [PluginService] internal static IDalamudPluginInterface Pi { get; private set; } = null!;
     [PluginService] internal static ICommandManager Commands { get; private set; } = null!;
     [PluginService] internal static IPlayerState Player { get; private set; } = null!;
@@ -78,6 +84,7 @@ public sealed class Plugin : IDalamudPlugin
         detector = new Detector();
         // Infobulles et menus au style commun de BetterChat, teintés de la couleur d'accent.
         Tip.Fonts.Init(Pi.UiBuilder.FontAtlas);
+        theme = new ThemeLink(Pi, Config, Save);
         Look = new SharedLook(Pi, Config, Save);
         hud = new HudWindow(this);
         settings = new SettingsWindow(this);
@@ -193,6 +200,7 @@ public sealed class Plugin : IDalamudPlugin
         settings.Dispose();
         Look.Dispose();
         hud.Dispose();
+        theme.Dispose();
         Tip.Fonts.Dispose();
     }
 }
