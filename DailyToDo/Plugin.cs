@@ -88,7 +88,7 @@ public sealed class Plugin : IDalamudPlugin
         hasAlias = Commands.AddHandler("/ptodo", new CommandInfo(OnCommand) { HelpMessage = "Comme /dailytodo." });
         hasCommand = Commands.AddHandler("/dailytodo", new CommandInfo(OnCommand)
         {
-            HelpMessage = "Afficher ou masquer le HUD. « /dailytodo config » ouvre les réglages.",
+            HelpMessage = "Afficher ou masquer le HUD. « /dailytodo config » ouvre les réglages, « /dailytodo lock » verrouille la position.",
         });
         Pi.UiBuilder.Draw += windows.Draw;
         Pi.UiBuilder.OpenMainUi += ToggleHud;
@@ -120,6 +120,7 @@ public sealed class Plugin : IDalamudPlugin
             case "config":
             case "reglages":
             case "réglages":
+            case "settings":
                 ToggleSettings();
                 break;
             case "lock":
