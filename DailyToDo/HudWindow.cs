@@ -197,7 +197,7 @@ internal sealed class HudWindow : Window, IDisposable
     {
         var all = agenda.Items.Where(x => !x.Hidden).ToList();
         var done = all.Count(x => x.Done);
-        var label = all.Count > 0 && done == all.Count ? "tout est fait" : "objectifs";
+        var label = Cfg.HudCollapsed ? "Objectifs" : "tout est fait";
         return Edge * 2f + Band(Edge, label, $"{done}/{all.Count}", false, true);
     }
 
