@@ -40,7 +40,7 @@ Le HUD s’efface pendant les cinématiques et les chargements, et au choix en c
 
 ## Les objectifs
 
-Dans l’onglet **Objectifs** des réglages : un nom, un rythme et une quantité de 1 à 999 suffisent pour en ajouter un. L’interrupteur de chaque ligne l’affiche ou le masque dans le HUD, les flèches changent l’ordre et la quantité à atteindre se modifie pour les objectifs personnels. Celle des activités du jeu est verrouillée (cadenas) tant que la détection est active, pour ne pas fausser le suivi ; une quantité modifiée auparavant reprend sa valeur d’origine. Les objectifs personnels se suppriment après confirmation.
+Dans l’onglet **Objectifs** des réglages : un clic sur « Ajouter un objectif » dans la catégorie voulue, un nom, puis Entrée. Le carré de chaque ligne l’affiche ou le masque dans le HUD, la poignée à gauche change l’ordre, et la quantité à atteindre, de 1 à 999, se règle à droite.
 
 | Rythme | Renouvellement UTC | Exemples |
 | --- | --- | --- |
