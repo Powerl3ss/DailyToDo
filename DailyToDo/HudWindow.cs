@@ -178,7 +178,9 @@ internal sealed class HudWindow : Window, IDisposable
         var reserve = tools.Reserve(y, Edge);
         var min = new Vector2(origin.X + Edge, MathF.Round(origin.Y + y));
         var max = new Vector2(origin.X + width - Edge, min.Y + height);
-        drawList.AddRectFilled(min, max, Col(Tip.Mist with { W = 0.06f }));
+        // Replié, pas de voile : le même fond que BigBrother et Pomme.
+        if (!summary)
+            drawList.AddRectFilled(min, max, Col(Tip.Mist with { W = 0.06f }));
         if (ruleAbove)
             drawList.AddRectFilled(min, new Vector2(max.X, min.Y + 1f), Col(Tip.Rule));
         using (Tip.Fonts.Push(true, summary ? ImGui.GetFontSize() : MathF.Round(ImGui.GetFontSize() * 0.85f)))
