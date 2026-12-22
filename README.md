@@ -72,6 +72,10 @@ Tant que la détection est active, ces objectifs ne se cochent pas à la main (l
 
 Aucune action de jeu n’est envoyée. La configuration est sauvegardée localement par Dalamud.
 
+## Thèmes
+
+Réglages → **Apparence** → **Thème** : **Carbone** (sombre, angles droits, ambre) ou **Observatoire** (presque noir, coins arrondis, vert et violet). **Appliquer à** choisit si le thème vaut pour tous les plugins Powerl3ss ou pour celui-ci seulement. Les tailles restent les mêmes.
+
 ## Développement
 
 Avec le SDK .NET 10 et les bibliothèques de Dalamud 15 dans le dossier de développement de XIVLauncher :
