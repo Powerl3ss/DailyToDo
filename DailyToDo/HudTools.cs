@@ -15,14 +15,15 @@ internal sealed class HudTools
 {
     private const string Menu = "##menuHud";
 
-    /// <summary>Taille de l'icône : 90 % de sa taille native, comme tous les boutons d'en-tête des plugins.</summary>
-    private const float IconScale = 0.9f;
+    /// <summary>Côté de la case, en pixels : le même partout, HUD ouvert ou replié, quelle que soit la taille du texte.</summary>
+    private const float Cell = 34f;
 
-    /// <summary>Hauteur, sans le contour, d'un HUD réduit à une ligne (replié ou vide) : la même dans tous les plugins.</summary>
-    internal static float Bar => MathF.Round(ImGui.GetTextLineHeight() + Tip.U(20f));
+    /// <summary>Largeur des trois points, la moitié de la case. Dessinés à la main pour être centrés exactement.</summary>
+    private const float DotsWidth = Cell / 2f;
+    private const float DotSize = 4f;
 
-    /// <summary>Côté de la case. Sur un HUD d'une ligne, elle en prend toute la hauteur ; l'icône garde sa taille.</summary>
-    private float cell;
+    /// <summary>Hauteur, sans le contour, d'un HUD d'une ligne : celle de la case, sauf si un très grand texte demande plus.</summary>
+    internal static float Bar => MathF.Max(Cell, MathF.Round(ImGui.GetTextLineHeight() + Tip.U(8f)));
 
     private Vector2? moveTo;
     private Vector2 grab;
@@ -41,14 +42,11 @@ internal sealed class HudTools
     }
 
     /// <summary>À appeler au début du dessin du HUD : la mise en page dépend de la présence de la case.</summary>
-    internal void Update(float edge)
-    {
-        cell = ImGui.GetWindowSize().Y <= Bar + edge * 2f + 1.5f ? Bar : MathF.Round(ImGui.GetTextLineHeight() + Tip.U(14f));
+    internal void Update() =>
         Visible = held || ImGui.IsPopupOpen(Menu) || ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
-    }
 
     /// <summary>Largeur à laisser libre à droite d'une ligne qui commence à cette hauteur : zéro si la case ne la touche pas.</summary>
-    internal float Reserve(float y, float edge) => Visible && y < edge + cell - Tip.U(2f) ? cell + 1f + edge : 0f;
+    internal float Reserve(float y, float edge) => Visible && y < edge + Cell - Tip.U(2f) ? Cell + 1f + edge : 0f;
 
     /// <summary>Dessine la case dans le coin, juste à l'intérieur du contour, puis son menu.</summary>
     internal void Draw(float edge, bool collapsed, bool locked,
@@ -58,15 +56,24 @@ internal sealed class HudTools
         {
             var hudPos = ImGui.GetWindowPos();
             var hudSize = ImGui.GetWindowSize();
-            var iconPx = MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
-            var x = hudSize.X - edge - cell;
+            var x = hudSize.X - edge - Cell;
             var min = hudPos + new Vector2(x, edge);
-            var max = min + new Vector2(cell, cell);
+            var max = min + new Vector2(Cell, Cell);
             var drawList = ImGui.GetWindowDrawList();
             // Un fond, pour qu'elle se voie aussi sur un HUD transparent.
             drawList.AddRectFilled(min, max, Col(Tip.Background));
             ImGui.SetCursorPos(new Vector2(x, edge));
-            var clicked = IconButton("##outils", FontAwesomeIcon.EllipsisH, cell, Tip.Mist, ImGui.IsPopupOpen(Menu), brightIdle: true, px: iconPx);
+            var clicked = ImGui.InvisibleButton("##outils", new Vector2(Cell, Cell));
+            var open = ImGui.IsPopupOpen(Menu);
+            var hovered = ImGui.IsItemHovered();
+            if (open)
+                drawList.AddRectFilled(min, max, Col(Tip.Mist));
+            else if (hovered)
+                drawList.AddRectFilled(min, max, Col(Hover));
+            var ink = Col(open ? Tip.Carbon : hovered ? TextMain : Vector4.Lerp(TextDim, TextMain, 0.6f));
+            var center = (min + max) / 2f;
+            for (var i = -1; i <= 1; i++)
+                drawList.AddCircleFilled(center + new Vector2(i * (DotsWidth - DotSize) / 2f, 0f), DotSize / 2f, ink, 16);
             var mouse = ImGui.GetIO().MousePos;
             if (ImGui.IsItemActivated())
             {
@@ -82,7 +89,7 @@ internal sealed class HudTools
             }
             // Un filet à gauche et un dessous : en haut et à droite, le contour du HUD suffit.
             var rule = Col(Tip.Rule);
-            var below = edge + cell < hudSize.Y - 1.5f;
+            var below = edge + Cell < hudSize.Y - 1.5f;
             drawList.AddRectFilled(new Vector2(min.X - 1f, min.Y), new Vector2(min.X, max.Y + (below ? 1f : 0f)), rule);
             if (below)
                 drawList.AddRectFilled(new Vector2(min.X, max.Y), new Vector2(max.X, max.Y + 1f), rule);

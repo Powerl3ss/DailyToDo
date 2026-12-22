@@ -133,7 +133,7 @@ internal sealed class HudWindow : Window, IDisposable
         var handle = Font();
         using (handle != null ? handle.Push() : null)
         {
-            tools.Update(Edge);
+            tools.Update();
             var y = Cfg.HudCollapsed ? DrawSummary(agenda) : DrawBody(agenda, now, Edge);
             measured = MathF.Ceiling(y / S);
             DrawTools();
