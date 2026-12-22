@@ -18,8 +18,11 @@ internal sealed class HudTools
     /// <summary>Taille de l'icône : 90 % de sa taille native, comme tous les boutons d'en-tête des plugins.</summary>
     private const float IconScale = 0.9f;
 
-    /// <summary>Côté de la case, le même partout : HUD ouvert, replié ou vide.</summary>
-    internal static float Cell => MathF.Round(ImGui.GetTextLineHeight() + Tip.U(14f));
+    /// <summary>Hauteur, sans le contour, d'un HUD réduit à une ligne (replié ou vide) : la même dans tous les plugins.</summary>
+    internal static float Bar => MathF.Round(ImGui.GetTextLineHeight() + Tip.U(20f));
+
+    /// <summary>Côté de la case. Sur un HUD d'une ligne, elle en prend toute la hauteur ; l'icône garde sa taille.</summary>
+    private float cell;
 
     private Vector2? moveTo;
     private Vector2 grab;
@@ -38,11 +41,14 @@ internal sealed class HudTools
     }
 
     /// <summary>À appeler au début du dessin du HUD : la mise en page dépend de la présence de la case.</summary>
-    internal void Update() =>
+    internal void Update(float edge)
+    {
+        cell = ImGui.GetWindowSize().Y <= Bar + edge * 2f + 1.5f ? Bar : MathF.Round(ImGui.GetTextLineHeight() + Tip.U(14f));
         Visible = held || ImGui.IsPopupOpen(Menu) || ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
+    }
 
     /// <summary>Largeur à laisser libre à droite d'une ligne qui commence à cette hauteur : zéro si la case ne la touche pas.</summary>
-    internal float Reserve(float y, float edge) => Visible && y < edge + Cell - Tip.U(2f) ? Cell + 1f + edge : 0f;
+    internal float Reserve(float y, float edge) => Visible && y < edge + cell - Tip.U(2f) ? cell + 1f + edge : 0f;
 
     /// <summary>Dessine la case dans le coin, juste à l'intérieur du contour, puis son menu.</summary>
     internal void Draw(float edge, bool collapsed, bool locked,
@@ -52,7 +58,6 @@ internal sealed class HudTools
         {
             var hudPos = ImGui.GetWindowPos();
             var hudSize = ImGui.GetWindowSize();
-            var cell = Cell;
             var iconPx = MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
             var x = hudSize.X - edge - cell;
             var min = hudPos + new Vector2(x, edge);

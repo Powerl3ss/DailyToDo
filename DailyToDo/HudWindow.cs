@@ -133,7 +133,7 @@ internal sealed class HudWindow : Window, IDisposable
         var handle = Font();
         using (handle != null ? handle.Push() : null)
         {
-            tools.Update();
+            tools.Update(Edge);
             var y = Cfg.HudCollapsed ? DrawSummary(agenda) : DrawBody(agenda, now, Edge);
             measured = MathF.Ceiling(y / S);
             DrawTools();
@@ -173,8 +173,8 @@ internal sealed class HudWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
-        // Replié, la bande est tout le HUD : texte à sa taille normale, hauteur de la case « ⋯ ».
-        var height = summary ? HudTools.Cell : MathF.Round(ImGui.GetTextLineHeight() * 0.85f) + U(8f);
+        // Replié, la bande est tout le HUD : texte à sa taille normale, même hauteur que BigBrother replié ou vide.
+        var height = summary ? HudTools.Bar : MathF.Round(ImGui.GetTextLineHeight() * 0.85f) + U(8f);
         var reserve = tools.Reserve(y, Edge);
         var min = new Vector2(origin.X + Edge, MathF.Round(origin.Y + y));
         var max = new Vector2(origin.X + width - Edge, min.Y + height);
