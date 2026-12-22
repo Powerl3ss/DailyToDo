@@ -155,6 +155,10 @@ internal sealed class HudWindow : Window, IDisposable
     /// <summary>Côté des cases carrées des lignes.</summary>
     private static float MarkSize => MathF.Round(ImGui.GetFontSize() * 0.72f);
 
+    /// <summary>Haut de la case dans sa ligne, centrée sur le nom. Un pixel entier, le même où que soit le HUD.</summary>
+    private static float MarkTop(float rowH, float lineH) =>
+        MathF.Floor(MathF.Floor((rowH - lineH) / 2f) + CapMiddle() - MarkSize / 2f + 0.5f);
+
     /// <summary>Début du dessin des noms d'objectifs, depuis le bord gauche du HUD.</summary>
     private static float TextColumn => Inner + MarkSize + U(10f);
 
@@ -255,8 +259,18 @@ internal sealed class HudWindow : Window, IDisposable
             return DrawSummary(agenda);
         }
 
-        // Avec les catégories, la première bande touche le haut du HUD.
-        if (!Cfg.ShowCategories) y += U(4f);
+        // Avec les catégories, la première bande touche le haut du HUD. Sans elles, les lignes sont centrées : autant
+        // de vide au-dessus de la première case que sous la dernière, contour non compris.
+        var bottom = U(8f);
+        if (!Cfg.ShowCategories)
+        {
+            var spare = U(4f) + U(8f);
+            var above = MarkTop(rowH, lineH);
+            var below = rowH - MarkSize - above;
+            var top = MathF.Floor((spare - Edge + below - above) / 2f);
+            y += top;
+            bottom = spare - top;
+        }
         var first = true;
 
         foreach (var (cycle, rows, label, count) in groups)
@@ -325,7 +339,7 @@ internal sealed class HudWindow : Window, IDisposable
             y += ImGui.GetFrameHeight() + U(4f);
         }
 
-        return y + U(8f);
+        return y + bottom;
     }
 
     private void DrawRow(Entry entry, bool automatic, float y, float width, float rowH, double time, float outline)
@@ -377,7 +391,7 @@ internal sealed class HudWindow : Window, IDisposable
             Tip.Fill(drawList, min, fullMax, Hover);
 
         // Case carrée : cadre, remplissage selon l'avancement, pleine une fois faite, ambre si elle attend une action.
-        var center = new Vector2(origin.X + Inner + MarkSize / 2f, MathF.Round(min.Y + axisLocal));
+        var center = new Vector2(origin.X + Inner + MarkSize / 2f, min.Y + MarkTop(rowH, lineH) + MarkSize / 2f);
         var progress = Animate(ImGui.GetID("##case"), (float)entry.Count / entry.Goal, 14f);
         Mark(drawList, center, MarkSize, progress, entry.Done, Alert(entry), rowHovered && !automatic);
 
@@ -398,8 +412,8 @@ internal sealed class HudWindow : Window, IDisposable
             Text(drawList, new Vector2(textX - inkLeft, textY), entry.Done ? TextDim : TextMain, title, outline);
             if (entry.Done)
             {
-                // Trait barrant à mi-hauteur des minuscules, du début à la fin du dessin du texte.
-                var strikeY = MathF.Round(textY + LowerMiddle());
+                // Trait barrant à mi-hauteur des minuscules (moins la moitié de son épaisseur), du début à la fin du dessin du texte.
+                var strikeY = MathF.Round(textY + LowerMiddle() - 0.5f);
                 drawList.AddRectFilled(new Vector2(textX, strikeY),
                                        new Vector2(textX - inkLeft + ImGui.CalcTextSize(title).X, strikeY + 1f),
                                        Col(TextDim));
