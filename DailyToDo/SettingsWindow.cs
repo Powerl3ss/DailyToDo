@@ -103,7 +103,7 @@ internal sealed class SettingsWindow(Plugin plugin) : HudSettings("DailyToDo", p
         if (plugin.Current is { } a)
             Toggle("Masquer les objectifs terminés", "Propre à chaque personnage.", a.HideDone, false, v => a.HideDone = v);
         Group("Visibilité");
-        Several("Masquer quand", "Plusieurs choix possibles. Le HUD revient tout seul ensuite.",
+        Several("Masquer quand", "Plusieurs choix possibles. L'affichage revient tout seul ensuite.",
                 ("En combat", Cfg.HideInCombat, D.HideInCombat, v => Cfg.HideInCombat = v),
                 ("En instance", Cfg.HideInDuty, D.HideInDuty, v => Cfg.HideInDuty = v));
     }
