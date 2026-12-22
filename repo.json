@@ -3,7 +3,7 @@
     "Author": "Powerl3ss",
     "Name": "DailyToDo",
     "InternalName": "Powerl3ssDailyToDo",
-    "AssemblyVersion": "0.10.6.0",
+    "AssemblyVersion": "0.10.7.0",
     "Description": "/dailytodo affiche ou masque le HUD, /dailytodo config ouvre les réglages. Missions aléatoires, sociétés alliées, chasse, Mini Cactpot, livraisons, missions des servants et objectifs personnels, cochés automatiquement par la lecture du jeu.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Powerl3ss/DailyToDo",
@@ -27,6 +27,6 @@
     "IconUrl": "https://raw.githubusercontent.com/Powerl3ss/DailyToDo/main/DailyToDo/images/icon.png",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797923876
+    "LastUpdate": 1797924117
   }
 ]
