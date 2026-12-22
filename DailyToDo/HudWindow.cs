@@ -372,7 +372,8 @@ internal sealed class HudWindow : Window, IDisposable
             else
                 flashes.Remove(entry.Id);
         }
-        if (hovered && !automatic)
+        // Toutes les lignes, même celles que le jeu coche seul : elles ont une infobulle et un menu.
+        if (hovered)
             Tip.Fill(drawList, min, fullMax, Hover);
 
         // Case carrée : cadre, remplissage selon l'avancement, pleine une fois faite, ambre si elle attend une action.
