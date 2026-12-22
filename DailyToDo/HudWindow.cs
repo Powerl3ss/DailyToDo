@@ -115,8 +115,8 @@ internal sealed class HudWindow : Window, IDisposable
         windowStyle = null;
     }
 
-    /// <summary>Inter fine à la taille choisie : le texte du HUD, de ses infobulles et de ses menus.</summary>
-    private IFontHandle? Font() => Tip.Fonts.Get(false, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
+    /// <summary>Inter normale à la taille choisie : le texte du HUD, de ses infobulles et de ses menus.</summary>
+    private IFontHandle? Font() => Tip.Fonts.Get(true, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
 
     /// <summary>Taille des icônes de l'en-tête et des boutons − et + : 90 % de leur taille native, la même dans tous les plugins.</summary>
     private const float IconScale = 0.9f;
@@ -222,7 +222,8 @@ internal sealed class HudWindow : Window, IDisposable
             return y;
         }
 
-        y += U(4f);
+        // Avec les catégories, la première bande touche l'en-tête.
+        if (!Cfg.ShowCategories) y += U(4f);
         var first = true;
 
         foreach (var (cycle, rows) in groups)
@@ -234,18 +235,30 @@ internal sealed class HudWindow : Window, IDisposable
                 continue;
             }
 
-            // Titre du rythme, en petites lettres grises, sauf si les catégories sont masquées.
+            // Titre du rythme : une bande un peu plus claire, le nom à gauche et l'avancement de la catégorie à droite.
             if (Cfg.ShowCategories)
             {
-                y += first ? U(4f) : U(10f);
-                ImGui.SetCursorPos(new Vector2(0f, y));
+                if (!first) y += U(4f);
+                var edge = Cfg.HudBorder ? 1f : 0f;
+                var bandH = MathF.Round(lineH * 0.85f) + U(8f);
+                var bandMin = new Vector2(origin.X + edge, MathF.Round(origin.Y + y));
+                var bandMax = new Vector2(origin.X + width - edge, bandMin.Y + bandH);
+                drawList.AddRectFilled(bandMin, bandMax, Col(Tip.Mist with { W = 0.06f }));
+                if (!first)
+                    drawList.AddRectFilled(bandMin, new Vector2(bandMax.X, bandMin.Y + 1f), Col(Tip.Rule));
+
+                var all = agenda.Items.Where(x => x.Cycle == cycle && !x.Hidden).ToList();
                 var labelText = Labels[(int)cycle].ToLowerInvariant();
-                var labelPos = ImGui.GetCursorScreenPos() + new Vector2(Inner, 0f);
-                using (Tip.Fonts.Push(false, MathF.Round(ImGui.GetFontSize() * 0.85f)))
-                    Text(drawList, labelPos - new Vector2(InkLeft(labelText), 0f), TextDim, labelText, outline);
-                // L'échéance n'est plus écrite : elle s'affiche au survol du titre de la catégorie.
-                if (cycle != Cycle.Once && ImGui.IsWindowHovered() &&
-                    ImGui.IsMouseHoveringRect(labelPos - new Vector2(Inner, 0f), labelPos + new Vector2(width - Inner, lineH), true))
+                var countText = $"{all.Count(x => x.Done)}/{all.Count}";
+                using (Tip.Fonts.Push(true, MathF.Round(ImGui.GetFontSize() * 0.85f)))
+                {
+                    var textY = bandMin.Y + bandH / 2f - CapMiddle();
+                    Text(drawList, new Vector2(origin.X + Inner - InkLeft(labelText), textY), TextDim, labelText, outline);
+                    Text(drawList, new Vector2(origin.X + width - Inner - ImGui.CalcTextSize(countText).X, textY), TextDim, countText, outline);
+                }
+
+                // L'échéance n'est pas écrite : elle s'affiche au survol de la bande.
+                if (cycle != Cycle.Once && ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(bandMin, bandMax, true))
                 {
                     var next = Clock.Next(cycle, now);
                     using (Tip.Begin())
@@ -254,7 +267,7 @@ internal sealed class HudWindow : Window, IDisposable
                         Tip.Line(FontAwesomeIcon.Clock, Tip.Dim, $"Renouvellement dans {Remaining(next - now)}");
                     }
                 }
-                y += MathF.Round(lineH * 0.85f) + U(2f);
+                y += bandH + U(2f);
             }
             first = false;
 
@@ -348,21 +361,29 @@ internal sealed class HudWindow : Window, IDisposable
         var progress = Animate(ImGui.GetID("##case"), (float)entry.Count / entry.Goal, 14f);
         Mark(drawList, center, MarkSize, progress, entry.Done, Alert(entry), rowHovered && !automatic);
 
-        // Titre, raccourci si besoin, gris et barré une fois fait.
+        // Servants à relancer : une étiquette ambre à droite de la ligne.
+        var tagW = 0f;
+        if (AlertText(entry) is { } alertText)
+            using (Tip.Fonts.Push(true, MathF.Round(ImGui.GetFontSize() * 0.85f)))
+                tagW = AlertTag(drawList, origin.X + width - Inner, min.Y + axisLocal, alertText) + gap * 2f;
+
+        // Titre, raccourci si besoin ; gris, fin et barré une fois fait.
         var textX = origin.X + TextColumn;
         var textY = min.Y + textLocal;
-        var maxText = origin.X + (counter && !automatic ? stepsLocal - gap : width - Inner) - textX;
-        var inkLeft = InkLeft(entry.Title);
-        var title = Fit(entry.Title, maxText + inkLeft);
-        var textColor = entry.Done ? TextDim : TextMain;
-        Text(drawList, new Vector2(textX - inkLeft, textY), textColor, title, outline);
-        if (entry.Done)
+        var maxText = origin.X + (counter && !automatic ? stepsLocal - gap : width - Inner) - tagW - textX;
+        using (entry.Done ? Tip.Fonts.Push(false, ImGui.GetFontSize()) : null)
         {
-            // Trait barrant à mi-hauteur des minuscules, du début à la fin du dessin du texte.
-            var strikeY = MathF.Round(textY + LowerMiddle());
-            drawList.AddRectFilled(new Vector2(textX, strikeY),
-                                   new Vector2(textX - inkLeft + ImGui.CalcTextSize(title).X, strikeY + 1f),
-                                   Col(TextDim));
+            var inkLeft = InkLeft(entry.Title);
+            var title = Fit(entry.Title, maxText + inkLeft);
+            Text(drawList, new Vector2(textX - inkLeft, textY), entry.Done ? TextDim : TextMain, title, outline);
+            if (entry.Done)
+            {
+                // Trait barrant à mi-hauteur des minuscules, du début à la fin du dessin du texte.
+                var strikeY = MathF.Round(textY + LowerMiddle());
+                drawList.AddRectFilled(new Vector2(textX, strikeY),
+                                       new Vector2(textX - inkLeft + ImGui.CalcTextSize(title).X, strikeY + 1f),
+                                       Col(TextDim));
+            }
         }
         if (rowHovered)
             RowTooltip(entry, automatic);
@@ -395,7 +416,19 @@ internal sealed class HudWindow : Window, IDisposable
         return agenda.Retainers.Any(r => r.StatusAt(now) != RetainerStatus.Busy);
     }
 
-    /// <summary>Case − ou + : un filet, inversée au survol.</summary>
+    /// <summary>Ce qu'il y a à faire avec les servants (« 2 prêts », « 1 libre »), ou null s'ils sont tous en mission.</summary>
+    private string? AlertText(Entry entry)
+    {
+        var agenda = plugin.Current;
+        if (agenda == null || entry.Done || entry.Id != Agenda.RetainersId) return null;
+        var now = DateTimeOffset.UtcNow;
+        var ready = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Ready);
+        if (ready > 0) return ready == 1 ? "1 prêt" : $"{ready} prêts";
+        var idle = agenda.Retainers.Count(r => r.StatusAt(now) == RetainerStatus.Idle);
+        return idle == 0 ? null : idle == 1 ? "1 libre" : $"{idle} libres";
+    }
+
+    /// <summary>Case − ou + : un filet, éclairée au survol.</summary>
     private static bool Step(string id, FontAwesomeIcon icon, float size, bool show, float px)
     {
         var min = ImGui.GetCursorScreenPos();
@@ -405,10 +438,9 @@ internal sealed class HudWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var max = min + new Vector2(size, size);
         if (hovered)
-            drawList.AddRectFilled(min, max, Col(Tip.Mist));
-        else
-            drawList.AddRect(min, max, Col(Tip.Rule), 0f, ImDrawFlags.None, 1f);
-        DrawIcon(drawList, icon, (min + max) / 2f, hovered ? Tip.Carbon : TextDim, px);
+            drawList.AddRectFilled(min, max, Col(Hover));
+        drawList.AddRect(min, max, Col(hovered ? Tip.Mist with { W = 0.6f } : Tip.Rule), 0f, ImDrawFlags.None, 1f);
+        DrawIcon(drawList, icon, (min + max) / 2f, hovered ? TextMain : TextDim, px);
         return clicked;
     }
 
