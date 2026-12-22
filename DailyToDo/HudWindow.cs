@@ -253,7 +253,7 @@ internal sealed class HudWindow : Window, IDisposable
                 var bandH = Band(y, Labels[(int)cycle].ToLowerInvariant(), $"{all.Count(x => x.Done)}/{all.Count}", !first, first);
                 placed = true;
                 var bandMin = origin + new Vector2(Edge, y);
-                var bandMax = origin + new Vector2(width - Edge, y + bandH);
+                var bandMax = origin + new Vector2(width - Edge - (first ? tools.Reserve(bandH, Edge) : 0f), y + bandH);
 
                 // L'échéance n'est pas écrite : elle s'affiche au survol de la bande.
                 if (cycle != Cycle.Once && ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(bandMin, bandMax, true))
