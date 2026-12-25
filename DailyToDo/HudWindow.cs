@@ -227,7 +227,7 @@ internal sealed class HudWindow : Window, IDisposable
         summary = $"{shown.Count(x => x.Done)}/{shown.Count}";
         return sections = Enum.GetValues<Cycle>()
             .Select(c => (Cycle: c, All: shown.Where(x => x.Cycle == c).ToArray()))
-            .Select(g => new Section(g.Cycle, g.All.Where(x => !(agenda.HideDone && x.Done)).ToArray(), Labels[(int)g.Cycle].ToLowerInvariant(),
+            .Select(g => new Section(g.Cycle, g.All.Where(x => !(agenda.HideDone && x.Done)).ToArray(), Labels[(int)g.Cycle],
                                      $"{g.All.Count(x => x.Done)}/{g.All.Length}"))
             .Where(s => s.Rows.Length > 0)
             .ToArray();
@@ -237,7 +237,7 @@ internal sealed class HudWindow : Window, IDisposable
     private float DrawSummary(Agenda agenda)
     {
         View(agenda);
-        return Edge * 2f + Band(Edge, Cfg.HudCollapsed ? "Objectifs" : "tout est fait", summary, false, true);
+        return Edge * 2f + Band(Edge, Cfg.HudCollapsed ? "Objectifs" : "Tout est fait", summary, false, true);
     }
 
     private float DrawBody(Agenda agenda, DateTimeOffset now, float y)
