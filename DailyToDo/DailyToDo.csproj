@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.14.0</Version>
+    <Version>0.14.1</Version>
     <AssemblyName>Powerl3ssDailyToDo</AssemblyName>
     <Author>Powerl3ss</Author>
     <Name>DailyToDo</Name>
