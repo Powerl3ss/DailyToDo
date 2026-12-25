@@ -185,10 +185,16 @@ public sealed class Agenda
         return false;
     }
 
-    /// <summary>Ajoute les objectifs du jeu apparus dans une version plus récente, sans toucher aux autres.</summary>
+    /// <summary>Ajoute les objectifs du jeu apparus dans une version plus récente et met à jour les noms changés.</summary>
     public bool EnsureBuiltIns()
     {
         var added = false;
+        // Ancien nom, enregistré par les versions précédentes.
+        if (Items.FirstOrDefault(x => x.Id == TreasureId && x.Title == "Carte au trésor à récolter") is { } treasure)
+        {
+            treasure.Title = "Carte au trésor";
+            added = true;
+        }
         foreach (var entry in Create().Items)
         {
             if (Items.Any(x => x.Id == entry.Id)) continue;
@@ -221,7 +227,7 @@ public sealed class Agenda
         Add("story", "Mission aléatoire · Épopée", hidden: true);
         Add("doma", "Dons à l’enclave de Doma", 1, Cycle.Weekly, true);
         Add(RetainersId, "Missions des servants", 1, Cycle.Once);
-        Add(TreasureId, "Carte au trésor à récolter", 1, Cycle.Once);
+        Add(TreasureId, "Carte au trésor", 1, Cycle.Once);
         return a;
     }
 
