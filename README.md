@@ -62,7 +62,7 @@ Le plugin lit l’avancement dans les données que le jeu tient déjà à jour. 
 | Quêtes des sociétés alliées | Les quêtes restantes sur les 12 du jour. |
 | Contrats de chasse | Les contrats du jour pris auprès des responsables et les monstres déjà abattus. Validé quand tous les contrats pris sont remplis. |
 | Mini Cactpot | Le nombre de tickets restants annoncé par le croupier quand on lui parle, puis chaque ticket ouvert. Parler au croupier remet le compteur d’aplomb, même pour des tickets joués sans le plugin. |
-| Méga Cactpot | Les tickets de la semaine annoncés par le guichet quand on lui parle, puis chaque ticket acheté. |
+| Méga Cactpot | Les tickets de la semaine annoncés par le guichet quand on lui parle, puis chaque ticket acheté. La fenêtre **Personnage → Gold Saucer** (`/goldsaucer`) les donne aussi, n’importe où : il suffit de l’ouvrir pour rattraper des tickets achetés sans le plugin. |
 | Livraisons de grande compagnie | Les lignes déjà livrées, à l’ouverture de la fenêtre des livraisons. |
 | Commandes spéciales | Les commandes utilisées cette semaine, lues à tout moment (pas seulement fenêtre ouverte). |
 | Carnet de Khloe | Le carnet de la semaine rempli (9 vignettes) ou déjà rendu. |

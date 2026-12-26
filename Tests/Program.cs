@@ -113,6 +113,15 @@ lotto.Refresh(sat);
 Check(!jumbo.Done && jumbo.Count == 0, "Méga Cactpot : remis à zéro au tirage");
 lotto.Items.Remove(jumbo);
 Check(lotto.EnsureBuiltIns() && lotto.Items[^1].Id == Agenda.JumboId, "Méga Cactpot : ajouté aux listes existantes");
+int? Window(params (float X, float Y, string Text)[] t) => GoldSaucerWindow.JumboBought(
+    t.Select(x => new WindowText(x.X, x.Y, x.Text)).ToArray(), "Méga Cactpot", "Mini Cactpot", "Participation terminée");
+Check(Window((0, 0, "Méga Cactpot"), (0, 20, "Billets disponibles : 2/3"), (0, 60, "Mini Cactpot"), (0, 80, "Billets disponibles : 0/3")) == 1, "Fenêtre : un ticket acheté");
+Check(Window((0, 0, "Mini Cactpot"), (0, 20, "Participation terminée"), (0, 60, "Méga Cactpot"), (0, 80, "Billets disponibles : 3/3")) == 0, "Fenêtre : Mini au-dessus");
+Check(Window((0, 0, "Méga Cactpot"), (90, 1, "Participation terminée"), (0, 60, "Mini Cactpot"), (90, 61, "Participation possible.")) == 3, "Fenêtre : tous achetés, sur la ligne du titre");
+Check(Window((0, 0, "Méga Cactpot"), (0, 20, "1/3 Numéros des billets : 0123 4567"), (200, 0, "Mini Cactpot"), (200, 20, "3/3")) == 2, "Fenêtre : côte à côte");
+Check(Window((200, 0, "Méga Cactpot"), (200, 20, "0/3"), (0, 0, "Mini Cactpot"), (0, 20, "3/3")) == 3, "Fenêtre : côte à côte, inversé");
+Check(Window((0, 0, "Méga Cactpot"), (0, 20, "Obtention des données..."), (0, 60, "Mini Cactpot"), (0, 80, "1/3")) == null, "Fenêtre : pas encore remplie");
+Check(Window((0, 20, "2/3")) == null && Window((0, 0, "Méga Cactpot"), (0, 20, "2/3"), (0, 30, "1/3")) == null && Window((0, 0, "Méga Cactpot"), (0, 20, "13/30")) == null, "Fenêtre : dans le doute, rien");
 var order = Agenda.Create();
 var weekly = order.Items.Where(x => x.Cycle == Cycle.Weekly).Select(x => x.Id).ToArray();
 var tails = order.Items.Single(x => x.Id == "tails");

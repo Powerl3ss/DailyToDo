@@ -16,6 +16,7 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel;
 using AgentId = Dalamud.Game.Agent.AgentId;
+using AddonText = Lumina.Excel.Sheets.Addon;
 using MobHuntOrder = Lumina.Excel.Sheets.MobHuntOrder;
 using MobHuntOrderType = Lumina.Excel.Sheets.MobHuntOrderType;
 using TreasureHuntRank = Lumina.Excel.Sheets.TreasureHuntRank;
@@ -56,12 +57,20 @@ internal sealed unsafe class Detector : IDisposable
 
     private int jumboTickets = -1;      // tickets du Méga Cactpot annoncés au guichet, -1 si rien de neuf
     private int jumboBought;            // tickets achetés depuis la dernière lecture
+    private readonly string jumboTitle, miniTitle, allBought; // textes du jeu, dans sa langue
+    private long windowOpened;          // ouverture de la fenêtre « Gold Saucer », 0 si fermée
+    private bool windowRead;
     private bool jumboChosen;           // numéro choisi, en attente du « Oui »
 
     public Detector()
     {
         huntTypes = Plugin.Data.GetExcelSheet<MobHuntOrderType>();
         huntOrders = Plugin.Data.GetSubrowExcelSheet<MobHuntOrder>();
+        var words = Plugin.Data.GetExcelSheet<AddonText>();
+        jumboTitle = Word(9352);
+        miniTitle = Word(9358);
+        allBought = Word(9359);
+        string Word(uint row) => words.GetRowOrDefault(row)?.Text.ExtractText().Trim() ?? "";
         Plugin.AddonLifecycle.RegisterListener(AddonEvent.PreSetup, "LotteryDaily", OnTicket);
         Plugin.AgentLifecycle.RegisterListener(AgentEvent.PreReceiveEvent, AgentId.LotteryWeekly, OnJumbo);
         // Objets « carte au trésor » : ceux que la feuille TreasureHuntRank associe à un rang de carte.
@@ -191,6 +200,8 @@ internal sealed unsafe class Detector : IDisposable
 
         if (Find(Agenda.JumboId) is { } jumbo)
         {
+            if (ReadGoldSaucerWindow() is { } bought)
+                changed |= jumbo.Sync(bought);
             if (jumboTickets >= 0)
             {
                 changed |= jumbo.Sync(jumboTickets);
@@ -288,6 +299,59 @@ internal sealed unsafe class Detector : IDisposable
             changed |= enclave.Sync(doma->State.Donated >= doma->State.Allowance ? enclave.Goal : 0);
 
         return changed;
+    }
+
+    /// <summary>
+    /// Fenêtre « Gold Saucer » du menu Personnage, tant qu'elle est ouverte : elle donne les tickets de la semaine, même
+    /// achetés sans le plugin. Le jeu la remplit un instant après l'ouverture, d'où la lecture répétée.
+    /// </summary>
+    private int? ReadGoldSaucerWindow()
+    {
+        var window = Plugin.GameGui.GetAddonByName("GSInfoGeneral");
+        if (window.IsNull || !window.IsReady || !window.IsVisible)
+        {
+            windowOpened = 0;
+            windowRead = false;
+            return null;
+        }
+        if (windowOpened == 0) windowOpened = Environment.TickCount64;
+
+        var texts = new System.Collections.Generic.List<WindowText>();
+        Collect(&((AtkUnitBase*)window.Address)->UldManager, texts, 0);
+        var bought = GoldSaucerWindow.JumboBought(texts, jumboTitle, miniTitle, allBought);
+        if (bought == null && !windowRead && Environment.TickCount64 - windowOpened > 5000)
+            Plugin.Log.Warning("Tickets du Méga Cactpot introuvables dans la fenêtre Gold Saucer : " +
+                               string.Join(" ; ", texts.Select(t => $"{t.X:0},{t.Y:0} {t.Text}")));
+        windowRead |= bought != null || Environment.TickCount64 - windowOpened > 5000;
+        return bought;
+    }
+
+    /// <summary>Tous les textes visibles d'une fenêtre, y compris dans ses composants.</summary>
+    private static void Collect(AtkUldManager* manager, System.Collections.Generic.List<WindowText> texts, int depth)
+    {
+        if (depth > 6 || manager->NodeList == null) return;
+        for (var i = 0; i < manager->NodeListCount; i++)
+        {
+            var node = manager->NodeList[i];
+            if (node == null || !Shown(node)) continue;
+            if ((ushort)node->Type >= 1000)
+            {
+                var component = ((AtkComponentNode*)node)->Component;
+                if (component != null) Collect(&component->UldManager, texts, depth + 1);
+            }
+            else if (node->Type == NodeType.Text)
+            {
+                var text = new Lumina.Text.ReadOnly.ReadOnlySeStringSpan(((AtkTextNode*)node)->NodeText.AsSpan()).ExtractText();
+                if (text.Length > 0) texts.Add(new WindowText(node->ScreenX, node->ScreenY, text));
+            }
+        }
+    }
+
+    private static bool Shown(AtkResNode* node)
+    {
+        for (; node != null; node = node->ParentNode)
+            if (!node->IsVisible()) return false;
+        return true;
     }
 
     /// <summary>

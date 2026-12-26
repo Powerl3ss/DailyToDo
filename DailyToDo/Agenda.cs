@@ -45,6 +45,46 @@ public static class Clock
     }
 }
 
+/// <summary>Un texte affiché dans une fenêtre du jeu, avec sa place à l'écran.</summary>
+public readonly record struct WindowText(float X, float Y, string Text);
+
+/// <summary>
+/// Lit les tickets du Méga Cactpot dans la fenêtre « Gold Saucer » (menu Personnage). Le jeu y écrit les billets encore
+/// disponibles (« 2/3 »), ou que tous sont pris. Le Mini Cactpot a la même ligne : le titre au-dessus fait la différence.
+/// </summary>
+public static class GoldSaucerWindow
+{
+    private const int Tickets = 3;
+    private const float SameLine = 8f;
+    private static readonly System.Text.RegularExpressions.Regex Allowance = new(@"(?<!\d)([0-3])\s*/\s*3(?!\d)");
+
+    /// <summary>Tickets achetés cette semaine, ou null si la fenêtre ne le dit pas sans ambiguïté.</summary>
+    public static int? JumboBought(IReadOnlyCollection<WindowText> texts, string jumboTitle, string miniTitle, string allBought)
+    {
+        var jumbos = texts.Where(t => t.Text.Trim() == jumboTitle).ToArray();
+        if (jumboTitle.Length == 0 || jumbos.Length != 1) return null;
+        var jumbo = jumbos[0];
+        var minis = texts.Where(t => t.Text.Trim() == miniTitle).ToArray();
+
+        var found = new HashSet<int>();
+        foreach (var text in texts)
+        {
+            if (!Below(text, jumbo) || minis.Any(mini => Below(text, mini) && Closer(mini, jumbo))) continue;
+            if (allBought.Length > 0 && text.Text.Trim() == allBought)
+                found.Add(Tickets);
+            else if (Allowance.Match(text.Text) is { Success: true } match)
+                found.Add(Tickets - int.Parse(match.Groups[1].Value));
+        }
+        return found.Count == 1 ? found.First() : null;
+
+        bool Below(WindowText text, WindowText title) =>
+            text.Y >= title.Y - SameLine && (!SideBySide(title) || text.X >= title.X - SameLine);
+        // Les deux titres sur la même ligne : les sections sont côte à côte.
+        bool SideBySide(WindowText title) => minis.Any(mini => Math.Abs(mini.Y - jumbo.Y) < SameLine) && (title == jumbo || minis.Contains(title));
+        bool Closer(WindowText mini, WindowText other) => Math.Abs(mini.Y - other.Y) < SameLine ? mini.X > other.X : mini.Y > other.Y;
+    }
+}
+
 public sealed class Entry
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
