@@ -20,6 +20,29 @@ public static class Clock
         var reset = date.AddHours(cycle == Cycle.Company ? 20 : 15);
         return reset > now ? reset : reset.AddDays(1);
     }
+
+    /// <summary>Région du monde d'origine (feuille WorldDCGroupType) : elle fixe l'heure du tirage du Méga Cactpot.</summary>
+    public static uint Region { get; set; } = 3;
+
+    /// <summary>Échéance d'un objectif : celle de son rythme, sauf le Méga Cactpot, renouvelé à chaque tirage.</summary>
+    public static DateTimeOffset Next(Entry entry, DateTimeOffset now) =>
+        entry.Id == Agenda.JumboId ? NextDraw(now) : Next(entry.Cycle, now);
+
+    // Heures UTC des tirages, une fois par semaine (mêmes heures que DailyDuty).
+    private static DateTimeOffset NextDraw(DateTimeOffset now)
+    {
+        var (day, hour) = Region switch
+        {
+            1 or 6 => (DayOfWeek.Saturday, 12), // Japon, Corée
+            2 or 7 => (DayOfWeek.Sunday, 2),    // Amérique du Nord
+            4 => (DayOfWeek.Saturday, 9),       // Océanie
+            5 or 8 => (DayOfWeek.Saturday, 13), // Chine, Taïwan
+            _ => (DayOfWeek.Saturday, 19),      // Europe
+        };
+        var date = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        var next = date.AddDays(((int)day - (int)date.DayOfWeek + 7) % 7).AddHours(hour);
+        return next > now ? next : next.AddDays(7);
+    }
 }
 
 public sealed class Entry
@@ -39,7 +62,7 @@ public sealed class Entry
     {
         if (Until > now) return false;
         Count = Observed = 0;
-        Until = Clock.Next(Cycle, now);
+        Until = Clock.Next(this, now);
         return true;
     }
 
@@ -94,9 +117,10 @@ public sealed class Agenda
     public static readonly string[] Detected =
     {
         "mini", "level", "expert", "front", "society", "hunt", "craft", "gather", "special",
-        "tails", "alliance", "trial", "normal", "story", "doma", "retainers", "treasure",
+        "tails", JumboId, "alliance", "trial", "normal", "story", "doma", "retainers", "treasure",
     };
 
+    public const string JumboId = "jumbo";
     public const string RetainersId = "retainers";
     public List<RetainerState> Retainers { get; set; } = new();
 
@@ -221,6 +245,7 @@ public sealed class Agenda
         Add("gather", "Livraisons · Récolte", 3, Cycle.Company);
         Add("special", "Commandes spéciales", 12, Cycle.Weekly);
         Add("tails", "Carnet de Khloe", 1, Cycle.Weekly);
+        Add(JumboId, "Méga Cactpot", 3, Cycle.Weekly);
         Add("alliance", "Mission aléatoire · Raid en alliance", hidden: true);
         Add("trial", "Mission aléatoire · Défis", hidden: true);
         Add("normal", "Mission aléatoire · Raid normal", hidden: true);

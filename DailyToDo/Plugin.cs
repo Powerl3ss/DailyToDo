@@ -55,6 +55,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IDataManager Data { get; private set; } = null!;
     [PluginService] internal static IAddonLifecycle AddonLifecycle { get; private set; } = null!;
+    [PluginService] internal static IAgentLifecycle AgentLifecycle { get; private set; } = null!;
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
 
     private readonly WindowSystem windows = new("Powerl3ssDailyToDo");
@@ -161,6 +162,7 @@ public sealed class Plugin : IDalamudPlugin
                 dirty = true;
             }
             dirty |= agenda.EnsureBuiltIns();
+            Clock.Region = Player.HomeWorld.ValueNullable?.DataCenter.ValueNullable?.Region.RowId ?? 3;
             Current = agenda;
             nextRead = 0;
             // Juste après la connexion, certaines données du jeu ne sont pas encore arrivées : on les laisse s'installer.

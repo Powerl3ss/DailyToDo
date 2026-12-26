@@ -553,7 +553,7 @@ internal sealed class HudWindow : Window, IDisposable
             if (entry.Id == Agenda.TreasureId && agenda.TreasureReady is { } ready && ready > now)
                 due = $"Nouvelle carte dans {Remaining(ready - now)}";
             else if (entry.Cycle != Cycle.Once)
-                due = $"Renouvellement dans {Remaining(Clock.Next(entry.Cycle, now) - now)}";
+                due = $"Renouvellement dans {Remaining(Clock.Next(entry, now) - now)}";
             var suffix = due == null ? "" : $" · {due}";
 
             if (entry.Done)

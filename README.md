@@ -47,6 +47,7 @@ Dans l’onglet **Objectifs** des réglages : un clic sur « Ajouter un objectif
 | Chaque jour | 15 h | Mini Cactpot, missions aléatoires, chasse |
 | Grande compagnie | 20 h | 8 livraisons d’artisanat et 3 de récolte |
 | Chaque semaine | Mardi à 8 h | 12 commandes spéciales, carnet de Khloe |
+| Méga Cactpot | Au tirage : samedi à 19 h en Europe, selon la région du monde d’origine | 3 tickets |
 | Sans reset | Manuel | Objectif de collection |
 
 Les compteurs terminés et partiels repartent à zéro à l’échéance, même si tu étais déconnecté. Une tâche cochée reste validée jusque-là. L’horloge du PC doit être à l’heure. [Calendrier des resets](https://ffxiv.watch/).
@@ -61,6 +62,7 @@ Le plugin lit l’avancement dans les données que le jeu tient déjà à jour. 
 | Quêtes des sociétés alliées | Les quêtes restantes sur les 12 du jour. |
 | Contrats de chasse | Les contrats du jour pris auprès des responsables et les monstres déjà abattus. Validé quand tous les contrats pris sont remplis. |
 | Mini Cactpot | Le nombre de tickets restants annoncé par le croupier quand on lui parle, puis chaque ticket ouvert. Parler au croupier remet le compteur d’aplomb, même pour des tickets joués sans le plugin. |
+| Méga Cactpot | Les tickets de la semaine annoncés par le guichet quand on lui parle, puis chaque ticket acheté. |
 | Livraisons de grande compagnie | Les lignes déjà livrées, à l’ouverture de la fenêtre des livraisons. |
 | Commandes spéciales | Les commandes utilisées cette semaine, lues à tout moment (pas seulement fenêtre ouverte). |
 | Carnet de Khloe | Le carnet de la semaine rempli (9 vignettes) ou déjà rendu. |
@@ -74,7 +76,7 @@ Aucune action de jeu n’est envoyée. La configuration est sauvegardée localem
 
 ## Thèmes
 
-Réglages → **Apparence** → **Thème** : **Carbone** (sombre, angles droits, ambre) ou **Observatoire** (presque noir, coins arrondis, vert et violet). **Appliquer à** choisit si le thème vaut pour tous les plugins Powerl3ss ou pour celui-ci seulement. Les tailles restent les mêmes.
+Réglages → **Apparence** → **Thème** : **Carbone** (sombre, angles droits, ambre) ou **Observatoire** (presque noir, coins arrondis, violet). **Appliquer à** choisit si le thème vaut pour tous les plugins Powerl3ss ou pour celui-ci seulement. Les tailles restent les mêmes.
 
 ## Développement
 

@@ -3,6 +3,8 @@ using System.Linq;
 using System.Text;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
+using Dalamud.Game.Agent;
+using Dalamud.Game.Agent.AgentArgTypes;
 using Dalamud.Game.Chat;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Hooking;
@@ -11,7 +13,9 @@ using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel;
+using AgentId = Dalamud.Game.Agent.AgentId;
 using MobHuntOrder = Lumina.Excel.Sheets.MobHuntOrder;
 using MobHuntOrderType = Lumina.Excel.Sheets.MobHuntOrderType;
 using TreasureHuntRank = Lumina.Excel.Sheets.TreasureHuntRank;
@@ -26,6 +30,9 @@ internal sealed unsafe class Detector : IDisposable
 {
     private const uint CactpotBroker = 1010445; // croupier du Mini Cactpot, au Gold Saucer
     private const int CactpotTickets = 3;
+    private const uint JumboBroker = 1010446; // guichet du Méga Cactpot, au Gold Saucer
+    private const short JumboScene = 9;       // la scène qui porte les numéros des trois tickets
+    private const uint JumboNoTicket = 10000;
     private const int SocietyAllowances = 12;
 
     // Identifiants de la feuille ContentRoulette.
@@ -47,11 +54,16 @@ internal sealed unsafe class Detector : IDisposable
     private int ticketsOpened;          // fenêtres de Mini Cactpot ouvertes depuis la dernière lecture
     private int cactpotRemaining = -1;  // tickets restants annoncés par le croupier, -1 si rien de neuf
 
+    private int jumboTickets = -1;      // tickets du Méga Cactpot annoncés au guichet, -1 si rien de neuf
+    private int jumboBought;            // tickets achetés depuis la dernière lecture
+    private bool jumboChosen;           // numéro choisi, en attente du « Oui »
+
     public Detector()
     {
         huntTypes = Plugin.Data.GetExcelSheet<MobHuntOrderType>();
         huntOrders = Plugin.Data.GetSubrowExcelSheet<MobHuntOrder>();
         Plugin.AddonLifecycle.RegisterListener(AddonEvent.PreSetup, "LotteryDaily", OnTicket);
+        Plugin.AgentLifecycle.RegisterListener(AgentEvent.PreReceiveEvent, AgentId.LotteryWeekly, OnJumbo);
         // Objets « carte au trésor » : ceux que la feuille TreasureHuntRank associe à un rang de carte.
         treasureMaps = Plugin.Data.GetExcelSheet<TreasureHuntRank>()
                                   .Select(rank => rank.ItemName.RowId)
@@ -67,13 +79,14 @@ internal sealed unsafe class Detector : IDisposable
         catch (Exception ex)
         {
             // Sans ce crochet, seuls les tickets ouverts sont comptés.
-            Plugin.Log.Warning(ex, "Écoute du croupier du Mini Cactpot indisponible.");
+            Plugin.Log.Warning(ex, "Écoute des guichets du Cactpot indisponible.");
         }
     }
 
     public void Dispose()
     {
         Plugin.AddonLifecycle.UnregisterListener(AddonEvent.PreSetup, "LotteryDaily", OnTicket);
+        Plugin.AgentLifecycle.UnregisterListener(AgentEvent.PreReceiveEvent, AgentId.LotteryWeekly, OnJumbo);
         Plugin.Chat.LogMessage -= OnLogMessage;
         eventHook?.Dispose();
     }
@@ -83,6 +96,9 @@ internal sealed unsafe class Detector : IDisposable
     {
         ticketsOpened = 0;
         cactpotRemaining = -1;
+        jumboTickets = -1;
+        jumboBought = 0;
+        jumboChosen = false;
         treasureGathered = null;
     }
 
@@ -108,6 +124,27 @@ internal sealed unsafe class Detector : IDisposable
 
     private void OnTicket(AddonEvent type, AddonArgs args) => ticketsOpened++;
 
+    /// <summary>Achat d'un ticket du Méga Cactpot : le numéro est choisi (0), puis confirmé par « Oui » (5). Même repère que DailyDuty.</summary>
+    private void OnJumbo(AgentEvent type, AgentArgs args)
+    {
+        try
+        {
+            if (args is not AgentReceiveEventArgs { ValueCount: > 0 } received || received.AtkValues == 0) return;
+            var value = ((AtkValue*)received.AtkValues)->Int;
+            if (received.EventKind == 0 && value >= 0)
+                jumboChosen = true;
+            else if (received.EventKind == 5)
+            {
+                if (value == 0 && jumboChosen) jumboBought++;
+                jumboChosen = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "Lecture de l'achat du Méga Cactpot impossible.");
+        }
+    }
+
     private void OnEventPlay(EventFramework* framework, GameObject* gameObject, EventId eventId, short scene,
                              ulong sceneFlags, uint* sceneData, byte sceneDataCount)
     {
@@ -117,10 +154,19 @@ internal sealed unsafe class Detector : IDisposable
             // En parlant au croupier, la scène porte le nombre de tickets restants. Sans cette donnée, il n'en reste plus.
             if (gameObject != null && gameObject->BaseId == CactpotBroker)
                 cactpotRemaining = sceneDataCount == 5 && sceneData != null ? (int)sceneData[4] : 0;
+
+            if (gameObject != null && gameObject->BaseId == JumboBroker && scene == JumboScene && sceneData != null && sceneDataCount >= 5)
+            {
+                var tickets = 0;
+                for (var i = 2; i < 5; i++)
+                    if (sceneData[i] != JumboNoTicket) tickets++;
+                jumboTickets = tickets;
+                jumboBought = 0; // déjà comptés dans ce que le guichet annonce
+            }
         }
         catch (Exception ex)
         {
-            Plugin.Log.Error(ex, "Lecture du croupier du Mini Cactpot impossible.");
+            Plugin.Log.Error(ex, "Lecture des guichets du Cactpot impossible.");
         }
     }
 
@@ -140,6 +186,20 @@ internal sealed unsafe class Detector : IDisposable
             {
                 changed |= mini.Sync(mini.Count + ticketsOpened);
                 ticketsOpened = 0;
+            }
+        }
+
+        if (Find(Agenda.JumboId) is { } jumbo)
+        {
+            if (jumboTickets >= 0)
+            {
+                changed |= jumbo.Sync(jumboTickets);
+                jumboTickets = -1;
+            }
+            if (jumboBought > 0)
+            {
+                changed |= jumbo.Sync(jumbo.Count + jumboBought);
+                jumboBought = 0;
             }
         }
 
